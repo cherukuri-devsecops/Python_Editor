@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DevSecOps Python Runner</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background:
+                linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.85)),
+                url("https://images.unsplash.com/photo-1558494949-ef010cbdcc31")
+                no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1300px;
+            margin: 40px auto;
+            background: rgba(20, 20, 20, 0.85);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
+        }
+
+        h2 {
+            text-align: center;
+            color: #00e5ff;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 15px;
+        }
+
+        .runtime {
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 20px;
+            color: #00ffcc;
+        }
+
+        .module-box {
+            margin-bottom: 15px;
+        }
+
+        .module-box input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #00e5ff;
+            background: #0d1117;
+            color: #00ffcc;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 450px;
+            background: #0d1117;
+            color: #00ffcc;
+            font-family: monospace;
+            font-size: 14px;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #00e5ff;
+        }
+
+        .output {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            height: 450px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border: 1px solid #00e5ff;
+        }
+
+        .buttons {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 8px 18px;
+            margin: 5px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .run-btn {
+            background: #00c853;
+            color: white;
+        }
+
+        .clear-btn {
+            background: #d50000;
+            color: white;
+        }
+
+        .install-btn {
+            background: #2962ff;
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>DevSecOps Python Runner</h2>
+    <div class="subtitle">
+        Secure Kubernetes Execution Environment
+    </div>
+
+    <div class="runtime">
+        Python Version: {{ python_version }} <br>
+        Executable: {{ executable_path }} <br>
+        Host/Pod: {{ hostname }}
+    </div>
+
+    <form method="POST">
+
+        <!-- INSTALL SECTION -->
+        <div class="module-box">
+            <label>Install Modules (space separated):</label><br>
+            <input type="text" name="install_modules" value="{{ install_modules }}">
+            <button type="submit" name="action" value="install" class="install-btn">
+                Install
+            </button>
+        </div>
+
+        <!-- UNINSTALL SECTION -->
+        <div class="module-box">
+            <label>Uninstall Modules (space separated):</label><br>
+            <input type="text" name="uninstall_modules" value="{{ uninstall_modules }}">
+            <button type="submit" name="action" value="uninstall" class="clear-btn">
+                Uninstall
+            </button>
+        </div>
+
+        <div class="grid">
+
+            <div>
+                <h3>Code Editor</h3>
+                <textarea name="code">{{ code }}</textarea>
+            </div>
+
+            <div>
+                <h3>Execution Output</h3>
+                <div class="output">{{ output | safe }}</div>
+            </div>
+
+        </div>
+
+        <div class="buttons">
+            <button type="submit" name="action" value="run" class="run-btn">
+                Run Code
+            </button>
+
+            <!-- NEW BUTTON ADDED HERE -->
+            <button type="submit" name="action" value="list" class="install-btn">
+                List Installed Packages
+            </button>
+
+            <button type="button" class="clear-btn" onclick="clearScreen()">
+                Clear
+            </button>
+        </div>
+
+    </form>
+
+<footer>
+    Cloud Native | DevSecOps | Kubernetes | Python {{ python_version }} Runtime
+    <br><br>
+    © <span id="year"></span> Sri Ram Cherukuri. All Rights Reserved.
+</footer>
+
+</div>
+
+<script>
+function clearScreen() {
+    window.location.href = "/";
+}
+
+// Dynamic year
+document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+
+
+</body>
+</html>
