@@ -1,0 +1,36 @@
+name: Build and Push to Docker Hub
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: [self-hosted, kubernetes-runner]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure Docker auth for Kaniko
+        run: |
+          mkdir -p /kaniko/.docker
+          cat <<EOF > /kaniko/.docker/config.json
+          {
+            "auths": {
+              "https://index.docker.io/v1/": {
+                "username": "${{ secrets.DOCKERHUB_USERNAME }}",
+                "password": "${{ secrets.DOCKERHUB_TOKEN }}"
+              }
+            }
+          }
+          EOF
+
+      - name: Build and Push Image
+        run: |
+          /kaniko/executor \
+            --dockerfile=Dockerfile \
+            --context=. \
+            --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest \
+            --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }} \
+            --cache=true \
+            --cache-repo=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app-cache
