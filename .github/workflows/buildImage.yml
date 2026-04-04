@@ -13,8 +13,8 @@ jobs:
 
       - name: Configure Docker auth for Kaniko
         run: |
-          mkdir -p /kaniko/.docker
-          cat <<EOF > /kaniko/.docker/config.json
+          mkdir -p $HOME/.docker
+          cat <<EOF > $HOME/.docker/config.json
           {
             "auths": {
               "https://index.docker.io/v1/": {
@@ -24,7 +24,7 @@ jobs:
             }
           }
           EOF
-
+      
       - name: Build and Push Image
         run: |
           /kaniko/executor \
@@ -33,4 +33,5 @@ jobs:
             --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest \
             --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }} \
             --cache=true \
-            --cache-repo=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app-cache
+            --cache-repo=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app-cache \
+            --docker-config=$HOME/.docker
