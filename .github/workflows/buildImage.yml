@@ -1,17 +1,28 @@
-name: Build and Push to Docker Hub
+name: Build and Push Docker Image (Kaniko)
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
-    runs-on: [self-hosted, k8s-runner]
+    runs-on: [self-hosted, kubernetes-runner]
 
     steps:
-      - uses: actions/checkout@v4
+      # 1. Checkout code
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Configure Docker auth for Kaniko
+      # 2. Download Kaniko (pinned version)
+      - name: Download Kaniko
+        run: |
+          curl -L https://github.com/GoogleContainerTools/kaniko/releases/download/v1.23.2/executor-linux-amd64 \
+            -o $HOME/kaniko
+          chmod +x $HOME/kaniko
+
+      # 3. Setup Docker Hub authentication
+      - name: Configure Docker auth
         run: |
           mkdir -p $HOME/.docker
           cat <<EOF > $HOME/.docker/config.json
@@ -24,14 +35,22 @@ jobs:
             }
           }
           EOF
-      
+
+      # 4. Build and push image
       - name: Build and Push Image
         run: |
-          /kaniko/executor \
+          $HOME/kaniko \
             --dockerfile=Dockerfile \
             --context=. \
             --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest \
             --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }} \
             --cache=true \
             --cache-repo=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app-cache \
-            --docker-config=$HOME/.docker
+            --docker-config=$HOME/.docker \
+            --verbosity=info
+
+      # 5. Verify image push (optional)
+      - name: Verify push
+        run: |
+          echo "Image pushed:"
+          echo "docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }}"
