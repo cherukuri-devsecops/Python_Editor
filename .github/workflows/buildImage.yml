@@ -20,6 +20,7 @@ jobs:
           curl -L https://github.com/GoogleContainerTools/kaniko/releases/download/v1.23.2/executor-linux-amd64 \
             -o $HOME/kaniko
           chmod +x $HOME/kaniko
+          ls -al
 
       # 3. Setup Docker Hub authentication
       - name: Configure Docker auth
