@@ -21,6 +21,7 @@ jobs:
             -o $HOME/kaniko
           chmod +x $HOME/kaniko
           ls -al && ls -al $HOME
+          kubectl get pods -n actions-runner-system
 
       # 3. Setup Docker Hub authentication
       - name: Configure Docker auth
