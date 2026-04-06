@@ -1,58 +1,34 @@
-name: Build and Push Docker Image (Kaniko)
+name: Build Image using Kaniko
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: [self-hosted, k8s-runner]
 
+    container:
+      image: gcr.io/kaniko-project/executor:latest
+
     steps:
-      # 1. Checkout code
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Download Kaniko (pinned version)
-      - name: Download Kaniko
+      - name: Setup Docker Auth
         run: |
-          curl -L https://github.com/GoogleContainerTools/kaniko/releases/download/v1.23.2/executor-linux-amd64 \
-            -o $HOME/kaniko
-          chmod +x $HOME/kaniko
-          ls -al && ls -al $HOME
-          kubectl get pods -n actions-runner-system
+          mkdir -p /kaniko/.docker
+          echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"${DOCKER_USER}\",\"password\":\"${DOCKER_PASS}\"}}}" > /kaniko/.docker/config.json
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # 3. Setup Docker Hub authentication
-      - name: Configure Docker auth
+      - name: Build & Push
         run: |
-          mkdir -p $HOME/.docker
-          cat <<EOF > $HOME/.docker/config.json
-          {
-            "auths": {
-              "https://index.docker.io/v1/": {
-                "username": "${{ secrets.DOCKERHUB_USERNAME }}",
-                "password": "${{ secrets.DOCKERHUB_TOKEN }}"
-              }
-            }
-          }
-          EOF
-
-      # 4. Build and push image
-      - name: Build and Push Image
-        run: |
-          $HOME/kaniko \
+          /kaniko/executor \
+            --context=dir://$GITHUB_WORKSPACE \
             --dockerfile=Dockerfile \
-            --context=. \
-            --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:latest \
-            --destination=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }} \
-            --cache=true \
-            --cache-repo=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app-cache \
-            --docker-config=$HOME/.docker \
-            --verbosity=info
-
-      # 5. Verify image push (optional)
-      - name: Verify push
-        run: |
-          echo "Image pushed:"
-          echo "docker.io/${{ secrets.DOCKERHUB_USERNAME }}/my-app:${{ github.sha }}"
+            --destination=${DOCKER_USER}/${IMAGE_NAME}:latest
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_NAME: your-image-name
