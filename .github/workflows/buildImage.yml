@@ -8,9 +8,6 @@ jobs:
   build:
     runs-on: [self-hosted, k8s-runner]
 
-    container:
-      image: gcr.io/kaniko-project/executor:latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
