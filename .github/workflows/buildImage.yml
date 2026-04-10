@@ -12,10 +12,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: sleep
+      - name: Build image
         run: |
-          echo 'testing'
-          sleep 100
+          docker build -t my-app:latest .
+
+      - name: Verify
+        run: docker images
       # - name: Setup Docker Auth
       #   run: |
       #     mkdir -p /kaniko/.docker
