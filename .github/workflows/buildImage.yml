@@ -14,17 +14,17 @@ jobs:
 
       - name: Build image
         run: |
-          docker build -t my-app:latest .
+          docker build -t python-editor:1.0.0 .
 
       - name: Verify
         run: docker images
-      # - name: Setup Docker Auth
-      #   run: |
-      #     mkdir -p /kaniko/.docker
-      #     echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"${DOCKER_USER}\",\"password\":\"${DOCKER_PASS}\"}}}" > /kaniko/.docker/config.json
-      #   env:
-      #     DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-      #     DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
+      
+      - name: Push image
+        run: |
+          docker push --cred=$DOCKER_USER:$DOCKER_PASS python-editor:1.0.0
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # - name: Build & Push
       #   run: |
