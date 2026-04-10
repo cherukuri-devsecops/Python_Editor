@@ -1,4 +1,4 @@
-name: Build Image using Kaniko
+name: Build Image
 
 on:
   push:
@@ -12,26 +12,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Login to Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASSWORD }}" | docker login \
+          -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+
       - name: Build image
         run: |
-          docker build -t python-editor:1.0.0 .
+          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/python-editor:1.0.0 .
 
       - name: Verify
         run: docker images
       
       - name: Push image
         run: |
-          docker push --cred=$DOCKER_USER:$DOCKER_PASS python-editor:1.0.0
-        env:
-          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/python-editor:1.0.0
 
-      # - name: Build & Push
-      #   run: |
-      #     /kaniko/executor \
-      #       --context=dir://$GITHUB_WORKSPACE \
-      #       --dockerfile=Dockerfile \
-      #       --destination=${DOCKER_USER}/${IMAGE_NAME}:latest
-      #   env:
-      #     DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-      #     IMAGE_NAME: your-image-name
