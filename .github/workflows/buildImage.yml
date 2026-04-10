@@ -12,20 +12,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Docker Auth
+      - name: sleep
         run: |
-          mkdir -p /kaniko/.docker
-          echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"${DOCKER_USER}\",\"password\":\"${DOCKER_PASS}\"}}}" > /kaniko/.docker/config.json
-        env:
-          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
+          echo 'testing'
+          sleep 100
+      # - name: Setup Docker Auth
+      #   run: |
+      #     mkdir -p /kaniko/.docker
+      #     echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"${DOCKER_USER}\",\"password\":\"${DOCKER_PASS}\"}}}" > /kaniko/.docker/config.json
+      #   env:
+      #     DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+      #     DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build & Push
-        run: |
-          /kaniko/executor \
-            --context=dir://$GITHUB_WORKSPACE \
-            --dockerfile=Dockerfile \
-            --destination=${DOCKER_USER}/${IMAGE_NAME}:latest
-        env:
-          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          IMAGE_NAME: your-image-name
+      # - name: Build & Push
+      #   run: |
+      #     /kaniko/executor \
+      #       --context=dir://$GITHUB_WORKSPACE \
+      #       --dockerfile=Dockerfile \
+      #       --destination=${DOCKER_USER}/${IMAGE_NAME}:latest
+      #   env:
+      #     DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+      #     IMAGE_NAME: your-image-name
