@@ -11,12 +11,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# copy single file
-COPY app.py /app/
-
-# copy entire directory
-COPY templates/ /app/templates/
+# copy app files
+COPY app/ /app/
 
 EXPOSE 5000
 
-CMD ["python3", "app.py"]
+# run with gunicorn (production)
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
