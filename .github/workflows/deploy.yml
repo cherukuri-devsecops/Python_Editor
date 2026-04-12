@@ -34,7 +34,7 @@ jobs:
 
     - name: Deploy to Kubernetes
       run: |
-        ls -al
+        ls -al ${{ github.workspace }}
         $PWD/kubectl apply -f ${{ github.workspace }}/k8-deploy
 
     # - name: Deploy new image
