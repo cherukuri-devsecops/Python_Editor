@@ -20,7 +20,7 @@ jobs:
 
     - name: Setup kubeconfig
       run: |
-        echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > kubeconfig
+        echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
         export KUBECONFIG=$PWD/kubeconfig
 
     - name: Verify cluster access
