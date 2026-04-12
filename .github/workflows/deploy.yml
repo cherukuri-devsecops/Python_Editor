@@ -46,9 +46,10 @@ jobs:
     #     python-app=$IMAGE_NAME:1.0.0 \
     #     -n python-editor
 
-    # - name: Verify rollout
-    #   run: |
-    #     $PWD/kubectl rollout status deployment/python-app -n python-editor
+    - name: Verify rollout
+      run: |
+        $PWD/kubectl rollout restart deployment python-app -n python-editor
+        $PWD/kubectl rollout status deployment/python-app -n python-editor
 
     - name: Verify Namespace access
       run: $PWD/kubectl get pods -n python-editor
