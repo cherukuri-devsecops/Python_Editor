@@ -22,8 +22,7 @@ jobs:
       run: |
         curl -LO https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
         chmod +x kubectl
-        $PWD/kubectl
-        kubectl version --client
+        $PWD/kubectl version --client
 
     - name: Setup kubeconfig
       run: |
