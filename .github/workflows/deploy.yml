@@ -15,6 +15,9 @@ jobs:
     runs-on: arc-runner-set
 
     steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
     - name: Set image tag from build
       run: echo "TAG=${{ github.event.workflow_run.head_sha }}" >> $GITHUB_ENV
 
