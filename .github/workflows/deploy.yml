@@ -1,0 +1,37 @@
+name: Deploy to Kubernetes
+
+on:
+  workflow_run:
+    workflows: ["Build Image"]
+    types:
+      - completed
+
+env:
+  IMAGE_NAME: cherukuri1991/python-editor
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: arc-runner-set
+
+    steps:
+    - name: Set image tag from build
+      run: echo "TAG=${{ github.event.workflow_run.head_sha }}" >> $GITHUB_ENV
+
+    - name: Setup kubeconfig
+      run: |
+        echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > kubeconfig
+        export KUBECONFIG=$PWD/kubeconfig
+
+    - name: Verify cluster access
+      run: kubectl get nodes
+
+    # - name: Deploy new image
+    #   run: |
+    #     kubectl set image deployment/python-app \
+    #     python-app=$IMAGE_NAME:${TAG::7} \
+    #     -n python-editor
+
+    # - name: Verify rollout
+    #   run: |
+    #     kubectl rollout status deployment/python-app -n python-editor
