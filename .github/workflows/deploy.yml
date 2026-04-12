@@ -18,38 +18,23 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    - name: Set image tag from build
+    - name: Set image tag
       run: echo "TAG=${{ github.event.workflow_run.head_sha }}" >> $GITHUB_ENV
 
-    - name: Download kubeclt binary
-      run: |
-        curl -LO https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
-        chmod +x kubectl
-        $PWD/kubectl version --client
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v4
 
     - name: Setup kubeconfig
       run: |
         echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
         export KUBECONFIG=$PWD/kubeconfig
 
-    - name: Verify Namespace access
-      run: $PWD/kubectl get pods -n python-editor
-
-    - name: Deploy to Kubernetes
+    - name: Deploy
       run: |
-        ls -al ${{ github.workspace }}
-        $PWD/kubectl apply -f ${{ github.workspace }}/k8-deploy
-
-    # - name: Deploy new image
-    #   run: |
-    #     $PWD/kubectl set image deployment/python-app \
-    #     python-app=$IMAGE_NAME:1.0.0 \
-    #     -n python-editor
+        SHORT_TAG=${TAG::7}
+        kubectl set image deployment/python-app \
+        python-app=$IMAGE_NAME:$SHORT_TAG \
+        -n python-editor
 
     - name: Verify rollout
-      run: |
-        $PWD/kubectl rollout restart deployment python-app -n python-editor
-        $PWD/kubectl rollout status deployment/python-app -n python-editor
-
-    - name: Verify Namespace access
-      run: $PWD/kubectl get pods -n python-editor
+      run: kubectl rollout status deployment/python-app -n python-editor
