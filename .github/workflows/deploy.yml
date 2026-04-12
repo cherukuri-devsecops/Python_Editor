@@ -30,7 +30,7 @@ jobs:
         export KUBECONFIG=$PWD/kubeconfig
 
     - name: Verify cluster access
-      run: $PWD/kubectl get nodes
+      run: $PWD/kubectl get pods -n python-editor
 
     # - name: Deploy new image
     #   run: |
