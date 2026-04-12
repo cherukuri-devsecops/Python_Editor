@@ -33,7 +33,7 @@ jobs:
       run: $PWD/kubectl get pods -n python-editor
 
     - name: Verify Namespace access
-      run: $PWD/kubectl apply -f $PWD/k8-deploy
+      run: $PWD/kubectl apply -f ${{ github.workspace }}/k8-deploy
 
     # - name: Deploy new image
     #   run: |
