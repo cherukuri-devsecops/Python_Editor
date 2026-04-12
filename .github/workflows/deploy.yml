@@ -18,6 +18,13 @@ jobs:
     - name: Set image tag from build
       run: echo "TAG=${{ github.event.workflow_run.head_sha }}" >> $GITHUB_ENV
 
+    - name: Download kubeclt binary
+      run: |
+        curl -LO https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
+        chmod +x kubectl
+        PATH="$PWD:$PATH"
+        kubectl version --client
+
     - name: Setup kubeconfig
       run: |
         echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
