@@ -1,210 +1,130 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>DevSecOps Python Runner</title>
+<meta charset="UTF-8">
+<title>DevSecOps Python Runner</title>
 
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: url("background.jpg") no-repeat center center fixed;
+        background-size: cover;
+        color: white;
+    }
 
-            background:
-                linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.5)),
-                url("{{ url_for('static', filename='images/bg.jpg') }}")
-                no-repeat center center fixed;
+    .container {
+        max-width: 1100px;
+        margin: 20px auto;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 12px;
+        backdrop-filter: blur(10px);
+    }
 
-            background-size: cover;
-            color: white;
-        }
+    h1 {
+        text-align: center;
+        color: #00e6e6;
+    }
 
-        .container {
-            width: 95%;
-            max-width: 1300px;
-            margin: 40px auto;
-            background: rgba(20, 20, 20, 0.6);
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
-        }
+    .info {
+        text-align: center;
+        margin-bottom: 15px;
+    }
 
-        h2 {
-            text-align: center;
-            color: #00e5ff;
-        }
+    input {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 6px;
+        border: 1px solid #00e6e6;
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+    }
 
-        .subtitle {
-            text-align: center;
-            font-size: 14px;
-            color: #aaa;
-            margin-bottom: 15px;
-        }
+    button {
+        padding: 8px 15px;
+        margin: 5px 5px 15px 0;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+    }
 
-        .runtime {
-            text-align: center;
-            font-size: 13px;
-            margin-bottom: 20px;
-            color: #00ffcc;
-        }
+    .btn-install { background: #2ecc71; }
+    .btn-uninstall { background: #e74c3c; }
+    .btn-run { background: #27ae60; }
+    .btn-clear { background: #c0392b; }
+    .btn-list { background: #3498db; }
 
-        .module-box {
-            margin-bottom: 15px;
-        }
+    .editor-container {
+        display: flex;
+        gap: 15px;
+    }
 
-        .module-box input {
-            width: 100%;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #00e5ff;
-            background: #0d1117;
-            color: #00ffcc;
-        }
+    textarea, .output {
+        width: 100%;
+        height: 300px;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #00e6e6;
 
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
+        /* LIGHT GLASS EFFECT */
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
 
-        textarea {
-            width: 100%;
-            height: 450px;
-            background: #0d1117;
-            color: #00ffcc;
-            font-family: monospace;
-            font-size: 14px;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #00e5ff;
-        }
+        color: white;
+        font-family: monospace;
+    }
 
-        .output {
-            background: #000;
-            color: #00ff00;
-            padding: 15px;
-            border-radius: 8px;
-            height: 450px;
-            overflow-y: auto;
-            white-space: pre-wrap;
-            border: 1px solid #00e5ff;
-        }
+    textarea::placeholder {
+        color: #ddd;
+    }
 
-        .buttons {
-            margin-top: 20px;
-            text-align: center;
-        }
-
-        button {
-            padding: 8px 18px;
-            margin: 5px;
-            border-radius: 6px;
-            border: none;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        .run-btn {
-            background: #00c853;
-            color: white;
-        }
-
-        .clear-btn {
-            background: #d50000;
-            color: white;
-        }
-
-        .install-btn {
-            background: #2962ff;
-            color: white;
-        }
-
-        footer {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 13px;
-            color: #888;
-        }
-    </style>
+    .footer {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 14px;
+        opacity: 0.8;
+    }
+</style>
 </head>
 
 <body>
 
 <div class="container">
+    <h1>DevSecOps Python Runner</h1>
 
-    <h2>DevSecOps Python Runner</h2>
-    <div class="subtitle">
-        Secure Kubernetes Execution Environment
+    <div class="info">
+        Python Version: 3.12.13 <br>
+        Executable: /opt/venv/bin/python3 <br>
+        Host/Pod: python-app <br>
     </div>
 
-    <div class="runtime">
-        Python Version: {{ python_version }} <br>
-        Executable: {{ executable_path }} <br>
-        Host/Pod: {{ hostname }} <br>
-        Commit: {{ git_sha }}
+    <label>Install Modules (space separated):</label>
+    <input type="text" id="install-input">
+    <button class="btn-install">Install</button>
+
+    <label>Uninstall Modules (space separated):</label>
+    <input type="text" id="uninstall-input">
+    <button class="btn-uninstall">Uninstall</button>
+
+    <div class="editor-container">
+        <textarea id="code-editor" placeholder="Write your Python code here..."></textarea>
+
+        <div id="output" class="output"></div>
     </div>
 
-    <form method="POST">
+    <div style="margin-top:10px;">
+        <button class="btn-run">Run Code</button>
+        <button class="btn-list">List Installed Packages</button>
+        <button class="btn-clear">Clear</button>
+    </div>
 
-        <div class="module-box">
-            <label>Install Modules (space separated):</label><br>
-            <input type="text" name="install_modules" value="{{ install_modules }}">
-            <button type="submit" name="action" value="install" class="install-btn">
-                Install
-            </button>
-        </div>
-
-        <div class="module-box">
-            <label>Uninstall Modules (space separated):</label><br>
-            <input type="text" name="uninstall_modules" value="{{ uninstall_modules }}">
-            <button type="submit" name="action" value="uninstall" class="clear-btn">
-                Uninstall
-            </button>
-        </div>
-
-        <div class="grid">
-
-            <div>
-                <h3>Code Editor</h3>
-                <textarea name="code">{{ code }}</textarea>
-            </div>
-
-            <div>
-                <h3>Execution Output</h3>
-                <div class="output">{{ output | safe }}</div>
-            </div>
-
-        </div>
-
-        <div class="buttons">
-            <button type="submit" name="action" value="run" class="run-btn">
-                Run Code
-            </button>
-
-            <button type="submit" name="action" value="list" class="install-btn">
-                List Installed Packages
-            </button>
-
-            <button type="button" class="clear-btn" onclick="clearScreen()">
-                Clear
-            </button>
-        </div>
-
-    </form>
-
-<footer>
-    Cloud Native | DevSecOps | Kubernetes | Python {{ python_version }} Runtime
-    <br><br>
-    © <span id="year"></span> Sri Ram Cherukuri. All Rights Reserved.
-</footer>
-
+    <div class="footer">
+        Cloud Native | DevSecOps | Kubernetes | Python Runtime
+    </div>
 </div>
-
-<script>
-function clearScreen() {
-    window.location.href = "/";
-}
-
-document.getElementById("year").textContent = new Date().getFullYear();
-</script>
 
 </body>
 </html>
