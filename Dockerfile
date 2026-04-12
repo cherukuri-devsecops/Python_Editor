@@ -14,6 +14,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # copy app files
 COPY app/ /app/
 
+ARG GIT_SHA
+
+ENV GIT_SHA=$GIT_SHA
+
 EXPOSE 5000
 
 # run with gunicorn (production)

@@ -17,6 +17,7 @@ def index():
     python_version = platform.python_version()
     executable_path = sys.executable
     hostname = os.uname().nodename
+    git_sha=os.getenv("GIT_SHA", "unknown")  
 
     if request.method == "POST":
         action = request.form.get("action")

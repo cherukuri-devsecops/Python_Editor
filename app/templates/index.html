@@ -7,10 +7,12 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
+
             background:
-                linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.85)),
-                url("https://images.unsplash.com/photo-1558494949-ef010cbdcc31")
+                linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.5)),
+                url("{{ url_for('static', filename='images/bg.jpg') }}")
                 no-repeat center center fixed;
+
             background-size: cover;
             color: white;
         }
@@ -19,7 +21,7 @@
             width: 95%;
             max-width: 1300px;
             margin: 40px auto;
-            background: rgba(20, 20, 20, 0.85);
+            background: rgba(20, 20, 20, 0.6);
             padding: 25px;
             border-radius: 12px;
             box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
@@ -136,12 +138,12 @@
     <div class="runtime">
         Python Version: {{ python_version }} <br>
         Executable: {{ executable_path }} <br>
-        Host/Pod: {{ hostname }}
+        Host/Pod: {{ hostname }} <br>
+        Commit: {{ git_sha }}
     </div>
 
     <form method="POST">
 
-        <!-- INSTALL SECTION -->
         <div class="module-box">
             <label>Install Modules (space separated):</label><br>
             <input type="text" name="install_modules" value="{{ install_modules }}">
@@ -150,7 +152,6 @@
             </button>
         </div>
 
-        <!-- UNINSTALL SECTION -->
         <div class="module-box">
             <label>Uninstall Modules (space separated):</label><br>
             <input type="text" name="uninstall_modules" value="{{ uninstall_modules }}">
@@ -178,7 +179,6 @@
                 Run Code
             </button>
 
-            <!-- NEW BUTTON ADDED HERE -->
             <button type="submit" name="action" value="list" class="install-btn">
                 List Installed Packages
             </button>
@@ -203,10 +203,8 @@ function clearScreen() {
     window.location.href = "/";
 }
 
-// Dynamic year
 document.getElementById("year").textContent = new Date().getFullYear();
 </script>
-
 
 </body>
 </html>
