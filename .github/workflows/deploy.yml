@@ -29,15 +29,18 @@ jobs:
         echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
         export KUBECONFIG=$PWD/kubeconfig
 
-    - name: Verify cluster access
+    - name: Verify Namespace access
       run: $PWD/kubectl get pods -n python-editor
 
-    # - name: Deploy new image
-    #   run: |
-    #     kubectl set image deployment/python-app \
-    #     python-app=$IMAGE_NAME:${TAG::7} \
-    #     -n python-editor
+    - name: Deploy new image
+      run: |
+        kubectl set image deployment/python-app \
+        python-app=$IMAGE_NAME:1.0.0 \
+        -n python-editor
 
-    # - name: Verify rollout
-    #   run: |
-    #     kubectl rollout status deployment/python-app -n python-editor
+    - name: Verify rollout
+      run: |
+        kubectl rollout status deployment/python-app -n python-editor
+
+    - name: Verify Namespace access
+      run: $PWD/kubectl get pods -n python-editor
