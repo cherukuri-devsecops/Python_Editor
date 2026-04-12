@@ -25,7 +25,7 @@ jobs:
 
       - name: Build image
         run: |
-          docker build -t $IMAGE_NAME:$TAG .
+          docker build --build-arg GIT_SHA=${{ github.sha }} -t $IMAGE_NAME:$TAG .
 
       - name: Push image
         run: |
