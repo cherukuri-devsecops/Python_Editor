@@ -22,7 +22,7 @@ jobs:
       run: |
         curl -LO https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
         chmod +x kubectl
-        PATH="$PWD:$PATH"
+        $PWD/kubectl
         kubectl version --client
 
     - name: Setup kubeconfig
@@ -31,7 +31,7 @@ jobs:
         export KUBECONFIG=$PWD/kubeconfig
 
     - name: Verify cluster access
-      run: kubectl get nodes
+      run: $PWD/kubectl get nodes
 
     # - name: Deploy new image
     #   run: |
