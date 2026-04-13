@@ -2,23 +2,32 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# create virtual environment
+# Create non-root user for security
+RUN useradd -m -u 1000 appuser
+
+# Create virtual environment
 RUN python3 -m venv /opt/venv
 
-# make venv default python
+# Make venv default python
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip setuptools && \
+    pip install --no-cache-dir -r requirements.txt
 
-# copy app files
+# Copy app files
 COPY app/ /app/
 
-ARG GIT_SHA
+# Change ownership to non-root user
+RUN chown -R appuser:appuser /app /opt/venv
 
+ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 
 EXPOSE 5000
 
-# run with gunicorn (production)
+# Switch to non-root user
+USER appuser
+
+# Run with gunicorn (production)
 CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
