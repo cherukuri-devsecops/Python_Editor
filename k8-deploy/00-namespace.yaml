@@ -1,0 +1,12 @@
+# =============================================================================
+# Namespace Configuration
+# Isolates resources for the Python Editor application
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: python-editor
+  labels:
+    app.kubernetes.io/name: python-editor
+    app.kubernetes.io/managed-by: kubectl
+    environment: production

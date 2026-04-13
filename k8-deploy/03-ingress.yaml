@@ -1,0 +1,34 @@
+# =============================================================================
+# Ingress Configuration
+# Provides HTTP/HTTPS access to the application from outside the cluster
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: python-editor
+  namespace: python-editor
+  labels:
+    app.kubernetes.io/name: python-editor
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    kubernetes.io/ingress.class: nginx
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: python-editor.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: python-editor
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - python-editor.local
+      secretName: python-editor-tls

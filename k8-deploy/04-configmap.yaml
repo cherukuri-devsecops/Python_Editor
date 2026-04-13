@@ -1,0 +1,49 @@
+# =============================================================================
+# ConfigMap Configuration
+# Provides non-sensitive configuration to the application
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: python-editor
+  namespace: python-editor
+  labels:
+    app.kubernetes.io/name: python-editor
+data:
+  FLASK_ENV: "production"
+  MAX_CODE_LENGTH: "10000"
+  EXECUTION_TIMEOUT: "30"
+---
+# =============================================================================
+# NetworkPolicy Configuration
+# Restricts network traffic to only necessary communications
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: python-editor
+  namespace: python-editor
+  labels:
+    app.kubernetes.io/name: python-editor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: python-editor
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5000
+  egress:
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 5000
