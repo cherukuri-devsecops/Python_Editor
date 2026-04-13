@@ -79,7 +79,8 @@ def index():
         uninstall_modules=uninstall_modules,
         python_version=python_version,
         executable_path=executable_path,
-        hostname=hostname
+        hostname=hostname,
+        git_sha=git_sha
     )
 
 
