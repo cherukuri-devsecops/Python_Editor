@@ -54,7 +54,8 @@ jobs:
         run: |
           kubectl set image deployment/python-editor \
             python-editor=$IMAGE_NAME:${{ needs.build.outputs.image_tag }} \
-            -n python-editor
+            -n python-editor \
+            --insecure-skip-tls-verify=true
 
       - name: Verify rollout
         run: kubectl rollout status deployment/python-editor -n python-editor
