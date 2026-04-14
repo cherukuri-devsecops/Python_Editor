@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: python-editor
-          image: cherukuri1991/python-editor:29c11b7
+          image: cherukuri1991/python-editor:latest
           imagePullPolicy: Always
 
           ports:
@@ -38,12 +38,12 @@ spec:
               value: "5000"
             - name: TMPDIR
               value: /tmp   # <-- ensure temp path
-            - name: GUNICORN_CMD_ARGS
-              value: "--worker-tmp-dir /tmp"
 
           volumeMounts:
             - name: tmp-volume
               mountPath: /tmp
+            - name: gunicorn-home
+              mountPath: /home/appuser   # <-- FIX
 
           resources:
             requests:
@@ -86,5 +86,7 @@ spec:
       volumes:
         - name: tmp-volume
           emptyDir: {}
+        - name: gunicorn-home
+          emptyDir: {}   # <-- FIX
 
       restartPolicy: Always

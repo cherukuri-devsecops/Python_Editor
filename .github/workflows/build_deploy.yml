@@ -1,0 +1,60 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches: [main]
+
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/python-editor
+
+jobs:
+  build:
+    runs-on: arc-runner-set
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        run: echo "image_tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Build image
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} .
+
+      - name: Create latest tag
+        run: docker tag $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} $IMAGE_NAME:latest
+
+      - name: Push image
+        run: |
+          docker push $IMAGE_NAME:${{ steps.meta.outputs.image_tag }}
+          docker push $IMAGE_NAME:latest
+
+  deploy:
+    needs: build
+    runs-on: arc-runner-set
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Setup kubeconfig
+        run: |
+          echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
+          echo "KUBECONFIG=$PWD/kubeconfig" >> "$GITHUB_ENV"
+
+      # - name: Apply manifests
+      #   run: kubectl apply -f k8-deploy/
+
+      - name: Update image
+        run: |
+          kubectl set image deployment/python-editor \
+            python-editor=$IMAGE_NAME:${{ needs.build.outputs.image_tag }} \
+            -n python-editor
+
+      - name: Verify rollout
+        run: kubectl rollout status deployment/python-editor -n python-editor
