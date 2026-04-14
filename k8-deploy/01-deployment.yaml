@@ -1,7 +1,3 @@
-# =============================================================================
-# Deployment Configuration
-# Manages the application pods with rolling update strategy
-# =============================================================================
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,17 +23,28 @@ spec:
     spec:
       containers:
         - name: python-editor
-          image: cherukuri1991/python-editor:1.0.0
-          imagePullPolicy: IfNotPresent
+          image: cherukuri1991/python-editor:29c11b7
+          imagePullPolicy: Always
+
           ports:
             - name: http
               containerPort: 5000
               protocol: TCP
+
           env:
             - name: FLASK_ENV
               value: "production"
             - name: PORT
               value: "5000"
+            - name: TMPDIR
+              value: /tmp   # <-- ensure temp path
+            - name: GUNICORN_CMD_ARGS
+              value: "--worker-tmp-dir /tmp"
+
+          volumeMounts:
+            - name: tmp-volume
+              mountPath: /tmp
+
           resources:
             requests:
               cpu: "100m"
@@ -45,6 +52,7 @@ spec:
             limits:
               cpu: "500m"
               memory: "512Mi"
+
           livenessProbe:
             httpGet:
               path: /health
@@ -53,6 +61,7 @@ spec:
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 3
+
           readinessProbe:
             httpGet:
               path: /health
@@ -61,6 +70,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -69,6 +79,12 @@ spec:
             capabilities:
               drop:
                 - ALL
+
       securityContext:
         fsGroup: 1000
+
+      volumes:
+        - name: tmp-volume
+          emptyDir: {}
+
       restartPolicy: Always

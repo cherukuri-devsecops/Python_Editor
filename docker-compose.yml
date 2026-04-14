@@ -7,10 +7,10 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
-    image: python-editor:latest
+    image: cherukuri1991/python-editor:latest
     container_name: python-editor
     ports:
-      - "5000:5000"
+      - "5001:5000"
     environment:
       - FLASK_ENV=production
       - PYTHONDONTWRITEBYTECODE=1

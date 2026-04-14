@@ -7,6 +7,11 @@ import platform
 
 app = Flask(__name__)
 
+# HEALTH CHECK (for Kubernetes)
+@app.route("/health")
+def health():
+    return "OK", 200
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     output = ""
@@ -17,7 +22,7 @@ def index():
     python_version = platform.python_version()
     executable_path = sys.executable
     hostname = os.uname().nodename
-    git_sha=os.getenv("GIT_SHA", "unknown")  
+    git_sha = os.getenv("GIT_SHA", "unknown")
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -85,4 +90,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run()
+    app.run(host="0.0.0.0", port=5000)
