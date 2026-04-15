@@ -1,23 +1,23 @@
 from flask import Flask, render_template, request
 import subprocess
-import tempfile
 import os
 import sys
 import platform
+import uuid
+import shutil
 
 app = Flask(__name__)
 
-# HEALTH CHECK (for Kubernetes)
 @app.route("/health")
 def health():
     return "Service is running", 200
+
 
 @app.route("/", methods=["GET", "POST"])
 def index():
     output = ""
     code = ""
     install_modules = ""
-    uninstall_modules = ""
 
     python_version = platform.python_version()
     executable_path = sys.executable
@@ -28,60 +28,78 @@ def index():
         action = request.form.get("action")
         code = request.form.get("code", "")
         install_modules = request.form.get("install_modules", "")
-        uninstall_modules = request.form.get("uninstall_modules", "")
 
-        # INSTALL
-        if action == "install" and install_modules.strip():
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "install"] + install_modules.split(),
-                capture_output=True,
-                text=True
-            )
-            output = result.stdout + result.stderr
+        # validation
+        if len(code) > 5000:
+            output = "Code too large"
+            return render_template("index.html", **locals())
 
-        # UNINSTALL
-        elif action == "uninstall" and uninstall_modules.strip():
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "uninstall", "-y"] + uninstall_modules.split(),
-                capture_output=True,
-                text=True
-            )
-            output = result.stdout + result.stderr
+        blocked = ["os.system", "subprocess", "socket"]
+        for b in blocked:
+            if b in code:
+                output = "Restricted operation detected"
+                return render_template("index.html", **locals())
 
-        # LIST PACKAGES
-        elif action == "list":
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "list"],
-                capture_output=True,
-                text=True
-            )
-            output = result.stdout
+        # workspace
+        workdir = f"/tmp/{uuid.uuid4().hex}"
+        os.makedirs(workdir, exist_ok=True)
 
-        # RUN CODE
-        elif action == "run":
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".py", mode="w") as tmp:
-                tmp.write(code)
-                tmp_path = tmp.name
+        venv_path = f"{workdir}/venv"
+        python_bin = f"{venv_path}/bin/python"
+        pip_bin = f"{venv_path}/bin/pip"
 
-            try:
+        try:
+            # create venv
+            subprocess.run(["python3", "-m", "venv", venv_path], check=True)
+
+            # LIST PACKAGES
+            if action == "list":
                 result = subprocess.run(
-                    [sys.executable, tmp_path],
+                    [pip_bin, "list"],
                     capture_output=True,
-                    text=True,
-                    timeout=20
+                    text=True
                 )
-                output = result.stdout + result.stderr
-            except subprocess.TimeoutExpired:
-                output = "Execution timed out."
-            finally:
-                os.remove(tmp_path)
+                output = result.stdout
+
+            else:
+                # install modules (same request)
+                if install_modules.strip():
+                    result = subprocess.run(
+                        [pip_bin, "install"] + install_modules.split(),
+                        capture_output=True,
+                        text=True,
+                        timeout=30
+                    )
+                    output += result.stdout + result.stderr
+
+                # run code
+                if action == "run":
+                    code_file = f"{workdir}/code.py"
+                    with open(code_file, "w") as f:
+                        f.write(code)
+
+                    result = subprocess.run(
+                        [python_bin, code_file],
+                        capture_output=True,
+                        text=True,
+                        timeout=10
+                    )
+                    output += result.stdout + result.stderr
+
+        except subprocess.TimeoutExpired:
+            output = "Execution timed out"
+
+        except Exception as e:
+            output = str(e)
+
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
 
     return render_template(
         "index.html",
         output=output,
         code=code,
         install_modules=install_modules,
-        uninstall_modules=uninstall_modules,
         python_version=python_version,
         executable_path=executable_path,
         hostname=hostname,

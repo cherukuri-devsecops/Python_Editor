@@ -59,6 +59,12 @@
             color: #00ffcc;
         }
 
+        .note {
+            font-size: 12px;
+            color: #ffaa00;
+            margin-top: 5px;
+        }
+
         .grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -144,21 +150,17 @@
 
     <form method="POST">
 
+        <!-- INSTALL INPUT -->
         <div class="module-box">
             <label>Install Modules (space separated):</label><br>
             <input type="text" name="install_modules" value="{{ install_modules }}">
-            <button type="submit" name="action" value="install" class="install-btn">
-                Install
-            </button>
+            <div class="note">
+                Packages are installed only for this run and are NOT persisted.
+            </div>
         </div>
 
-        <div class="module-box">
-            <label>Uninstall Modules (space separated):</label><br>
-            <input type="text" name="uninstall_modules" value="{{ uninstall_modules }}">
-            <button type="submit" name="action" value="uninstall" class="clear-btn">
-                Uninstall
-            </button>
-        </div>
+        <!-- REMOVE UNINSTALL (not valid anymore) -->
+        <!-- uninstall removed intentionally -->
 
         <div class="grid">
 
@@ -169,23 +171,28 @@
 
             <div>
                 <h3>Execution Output</h3>
-                <div class="output">{{ output | safe }}</div>
+                <div class="output">{{ output }}</div>
             </div>
 
         </div>
 
         <div class="buttons">
+
+            <!-- RUN = install + execute -->
             <button type="submit" name="action" value="run" class="run-btn">
                 Run Code
             </button>
 
+            <!-- LIST (fresh env only) -->
             <button type="submit" name="action" value="list" class="install-btn">
-                List Installed Packages
+                List Packages
             </button>
 
+            <!-- CLEAR -->
             <button type="button" class="clear-btn" onclick="clearScreen()">
                 Clear
             </button>
+
         </div>
 
     </form>
