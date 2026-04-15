@@ -10,7 +10,7 @@ app = Flask(__name__)
 # HEALTH CHECK (for Kubernetes)
 @app.route("/health")
 def health():
-    return "OK", 200
+    return "Service is running", 200
 
 @app.route("/", methods=["GET", "POST"])
 def index():
