@@ -23,8 +23,6 @@ kind: NetworkPolicy
 metadata:
   name: python-editor
   namespace: python-editor
-  labels:
-    app.kubernetes.io/name: python-editor
 spec:
   podSelector:
     matchLabels:
@@ -36,14 +34,9 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              name: ingress-nginx
-        - podSelector: {}
+              kubernetes.io/metadata.name: ingress-nginx   # ✅ FIX
       ports:
         - protocol: TCP
           port: 5000
   egress:
-    - to:
-        - podSelector: {}
-      ports:
-        - protocol: TCP
-          port: 5000
+    - {}

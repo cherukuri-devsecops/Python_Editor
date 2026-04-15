@@ -1,0 +1,35 @@
+namespace: python-editor
+
+replicaCount: 3
+
+image:
+  repository: cherukuri1991/python-editor
+  tag: "latest"   # 👈 YOU CHANGE THIS
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
+  targetPort: 5000
+
+ingress:
+  enabled: true
+  className: nginx
+  path: /
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+
+config:
+  FLASK_ENV: production
+  MAX_CODE_LENGTH: "10000"
+  EXECUTION_TIMEOUT: "30"

@@ -12,6 +12,7 @@ jobs:
     runs-on: arc-runner-set
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -22,40 +23,47 @@ jobs:
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
       - name: Build image
-        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} .
-
-      - name: Create latest tag
-        run: docker tag $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} $IMAGE_NAME:latest
+        run: |
+          docker build \
+            --build-arg GIT_SHA=${{ github.sha }} \
+            -t $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} .
 
       - name: Push image
-        run: |
-          docker push $IMAGE_NAME:${{ steps.meta.outputs.image_tag }}
-          docker push $IMAGE_NAME:latest
+        run: docker push $IMAGE_NAME:${{ steps.meta.outputs.image_tag }}
 
   deploy:
     needs: build
     runs-on: arc-runner-set
     environment: production
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup kubectl
         uses: azure/setup-kubectl@v4
 
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
       - name: Setup kubeconfig
         run: |
           echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
           echo "KUBECONFIG=$PWD/kubeconfig" >> "$GITHUB_ENV"
 
-      # - name: Apply manifests
-      #   run: kubectl apply -f k8-deploy/
-
-      - name: Update image
+      - name: Deploy with Helm
         run: |
-          kubectl set image deployment/python-editor \
-            python-editor=$IMAGE_NAME:${{ needs.build.outputs.image_tag }} \
-            -n python-editor \
-            --insecure-skip-tls-verify=true
+          helm upgrade python-editor ./helm-deploy \
+            --namespace python-editor \
+            --create-namespace \
+            --install \
+            --wait \
+            --timeout 5m \
+            --set image.tag=${{ needs.build.outputs.image_tag }}
 
       - name: Verify rollout
-        run: kubectl rollout status deployment/python-editor -n python-editor
+        run: |
+          kubectl rollout status deployment/python-editor -n python-editor
+
+      - name: Smoke test
+        run: |
+          curl -f http://10.0.0.240 || exit 1
