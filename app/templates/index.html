@@ -67,7 +67,7 @@
         }
 
         button {
-            padding: 10px 20px;
+            padding: 8px 16px;
             margin: 5px;
             border-radius: 6px;
             border: none;
@@ -81,9 +81,13 @@
         .list { background: purple; color: white; }
         .clear { background: red; color: white; }
 
-        .footer {
-            text-align: center;
-            margin-top: 20px;
+        #globalResults div {
+            border: 1px solid #333;
+            padding: 10px;
+            margin: 10px auto;
+            width: 60%;
+            background: #0d1117;
+            border-radius: 8px;
         }
 
         /* Popup */
@@ -100,13 +104,6 @@
             z-index: 1000;
         }
 
-        .spinner {
-            display: none;
-            margin-top: 10px;
-            color: #00ffcc;
-        }
-
-        /* Autocomplete */
         #suggestions div {
             background: #0d1117;
             padding: 5px;
@@ -138,9 +135,22 @@
         Commit: {{ git_sha }}
     </div>
 
+    <!-- GLOBAL SEARCH -->
+    <div style="text-align:center; margin-bottom:20px;">
+        <input 
+            type="text" 
+            id="globalSearch" 
+            placeholder="Search Python package..." 
+            style="width:50%; padding:10px; border-radius:6px;"
+            oninput="globalSearchPkg()"
+        />
+    </div>
+
+    <div id="globalResults"></div>
+
     <form method="POST">
         <div class="grid">
-            <textarea name="code">{{ code }}</textarea>
+            <textarea name="code">{{ code | default('') }}</textarea>
             <div class="output">{{ output }}</div>
         </div>
 
@@ -152,11 +162,6 @@
             <button type="button" onclick="clearScreen()" class="clear">Clear</button>
         </div>
     </form>
-
-    <div class="footer">
-        Cloud Native | DevSecOps | Kubernetes | Python Runtime <br>
-        © 2026 Sri Ram Cherukuri
-    </div>
 
 </div>
 
@@ -171,8 +176,6 @@
 
     <button onclick="submitAction()">Submit</button>
     <button onclick="closePopup()">Close</button>
-
-    <div class="spinner" id="spinner">Processing...</div>
 
     <pre id="resultBox"></pre>
 
@@ -203,18 +206,10 @@ function openUninstall() {
 
 function closePopup() {
     document.getElementById("popup").style.display = "none";
-    document.getElementById("resultBox").innerText = "";
-    document.getElementById("suggestions").innerHTML = "";
-}
-
-function showSpinner(show) {
-    document.getElementById("spinner").style.display = show ? "block" : "none";
 }
 
 function submitAction() {
     const modules = document.getElementById("moduleInput").value;
-
-    showSpinner(true);
 
     fetch("/" + currentAction, {
         method: "POST",
@@ -225,9 +220,6 @@ function submitAction() {
     .then(data => {
         document.getElementById("resultBox").innerText = data;
         loadPackages();
-    })
-    .finally(() => {
-        showSpinner(false);
     });
 }
 
@@ -239,6 +231,7 @@ function loadPackages() {
     });
 }
 
+/* POPUP SEARCH */
 function searchPkg() {
     let q = document.getElementById("moduleInput").value;
 
@@ -253,15 +246,69 @@ function searchPkg() {
         let box = document.getElementById("suggestions");
         box.innerHTML = "";
 
+        if (!Array.isArray(data)) return;
+
         data.forEach(pkg => {
             let div = document.createElement("div");
-            div.innerText = pkg;
+
+            let name = pkg.name || pkg;
+
+            div.innerHTML = `<b>${name}</b>`;
+
             div.onclick = () => {
-                document.getElementById("moduleInput").value = pkg;
+                document.getElementById("moduleInput").value = name;
                 box.innerHTML = "";
             };
+
             box.appendChild(div);
         });
+    });
+}
+
+/* GLOBAL SEARCH */
+function globalSearchPkg() {
+    let q = document.getElementById("globalSearch").value;
+    let container = document.getElementById("globalResults");
+
+    if (!q) {
+        container.innerHTML = "";
+        return;
+    }
+
+    fetch("/search?q=" + q)
+    .then(res => res.json())
+    .then(data => {
+        container.innerHTML = "";
+
+        if (!Array.isArray(data)) return;
+
+        data.forEach(pkg => {
+            let div = document.createElement("div");
+
+            let name = pkg.name || "";
+            let version = pkg.version ? ` (v${pkg.version})` : "";
+            let summary = pkg.summary || "";
+
+            div.innerHTML = `
+                <b>${name}</b>${version}<br/>
+                <small>${summary}</small><br/><br/>
+                <button onclick="quickInstall('${name}')">Install</button>
+            `;
+
+            container.appendChild(div);
+        });
+    });
+}
+
+function quickInstall(pkg) {
+    fetch("/install", {
+        method: "POST",
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: "modules=" + encodeURIComponent(pkg)
+    })
+    .then(res => res.text())
+    .then(data => {
+        alert(data);
     });
 }
 </script>

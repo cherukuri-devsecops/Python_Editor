@@ -3,7 +3,6 @@ from authlib.integrations.flask_client import OAuth
 import subprocess
 import os
 import platform
-import re
 import time
 
 app = Flask(__name__)
@@ -26,7 +25,6 @@ BASE_VENV_DIR = "/venvs"
 os.makedirs(BASE_VENV_DIR, exist_ok=True)
 
 # ---------------- Security ----------------
-# ALLOWED_PACKAGES = {"numpy", "pandas", "requests", "flask", "matplotlib"}
 BLOCKED_PACKAGES = {"os", "sys", "subprocess"}
 
 MAX_INSTALLS_PER_MINUTE = 10
@@ -51,8 +49,6 @@ def validate_modules(modules):
     for m in modules.split():
         if m in BLOCKED_PACKAGES:
             return False, f"Blocked: {m}"
-        # if m not in ALLOWED_PACKAGES:
-        #     return False, f"Not allowed: {m}"
     return True, ""
 
 def check_rate_limit(user):
@@ -71,14 +67,15 @@ def check_rate_limit(user):
 # @app.route("/login")
 # def login():
 #     return oauth.google.authorize_redirect(
-#         redirect_uri="http://localhost:5001/auth/callback"
+#         redirect_uri="https://python-editor.cloud-devsecops.com/auth/callback"
 #     )
 
 @app.route("/login")
 def login():
     return oauth.google.authorize_redirect(
-        redirect_uri="https://python-editor.cloud-devsecops.com/auth/callback"
+        redirect_uri="http://localhost:5001/auth/callback"
     )
+
 
 @app.route("/auth/callback")
 def auth_callback():
@@ -150,24 +147,37 @@ def packages():
     )
     return result.stdout
 
-# ---------------- SEARCH (FIXED) ----------------
+# ---------------- SEARCH (ENHANCED) ----------------
 @app.route("/search")
 def search():
-    query = request.args.get("q", "")
+    query = request.args.get("q", "").strip()
 
     if not query:
         return jsonify([])
 
     try:
-        import xmlrpc.client
-        client = xmlrpc.client.ServerProxy("https://pypi.org/pypi")
+        import requests
 
-        results = client.search({'name': query}, 'or')
-        packages = list({r['name'] for r in results})[:10]
+        # Try direct match first
+        resp = requests.get(f"https://pypi.org/pypi/{query}/json", timeout=3)
 
-        return jsonify(packages)
+        if resp.status_code == 200:
+            data = resp.json()
+            info = data.get("info", {})
 
-    except Exception:
+            return jsonify([{
+                "name": info.get("name"),
+                "version": info.get("version"),
+                "summary": info.get("summary"),
+                "home_page": info.get("home_page"),
+                "install": f"pip install {query}",
+                "usage": f"import {query}"
+            }])
+
+        return jsonify([])
+
+    except Exception as e:
+        print("Search error:", e)
         return jsonify([])
 
 # ---------------- Main ----------------
