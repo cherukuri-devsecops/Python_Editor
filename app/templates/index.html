@@ -199,6 +199,33 @@ function quickInstall(pkg) {
         alert(data);
     });
 }
+
+function quickInstall(pkg) {
+    fetch("/install", {
+        method: "POST",
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: "modules=" + encodeURIComponent(pkg)
+    })
+    .then(res => res.text())
+    .then(data => {
+        alert(data);
+    });
+}
+
+/* ADD THIS AT THE END */
+let idleTime = 0;
+
+setInterval(() => {
+    idleTime++;
+    if (idleTime >= 120) {
+        window.location.href = "/logout";
+    }
+}, 1000);
+
+document.onmousemove = document.onkeypress = () => {
+    idleTime = 0;
+};
+
 </script>
 
 </body>

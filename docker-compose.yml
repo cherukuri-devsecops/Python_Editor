@@ -22,6 +22,7 @@ services:
       - GOOGLE_CLIENT_ID=96303577523-focolf841qs7p66480ij857lisjuuc8e.apps.googleusercontent.com
       - GOOGLE_CLIENT_SECRET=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
       - SECRET_KEY=c81849dbcd007f52f688a5d26f654d446ad985fd1a4ddb31d61843bde6a64ce0
+      - OAUTH_REDIRECT_URI=http://localhost:5001/auth/callback
 
     volumes:
       - ./venvs:/venvs   # ✅ local persistent storage

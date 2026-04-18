@@ -8,3 +8,4 @@ data:
   MAX_CODE_LENGTH: {{ .Values.config.MAX_CODE_LENGTH | quote }}
   EXECUTION_TIMEOUT: {{ .Values.config.EXECUTION_TIMEOUT | quote }}
   PYTHONDONTWRITEBYTECODE: {{ .Values.config.PYTHONDONTWRITEBYTECODE | quote }}
+  OAUTH_REDIRECT_URI: {{ .Values.config.OAUTH_REDIRECT_URI | quote }}

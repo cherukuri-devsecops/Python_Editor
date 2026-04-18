@@ -1,13 +1,24 @@
-from flask import Flask, render_template, request, redirect, session, url_for, jsonify
+from flask import Flask, render_template, request, redirect, session, jsonify
 from authlib.integrations.flask_client import OAuth
 import subprocess
 import os
 import platform
 import time
+from datetime import timedelta
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
 
+# ---------------- SESSION TIMEOUT ----------------
+app.permanent_session_lifetime = timedelta(minutes=2)
+
+@app.before_request
+def session_timeout():
+    session.permanent = True
+    if "user" in session:
+        session.modified = True  # refresh session on activity
+
+# ---------------- ENV ----------------
 hostname = os.uname().nodename
 git_sha = os.getenv("GIT_SHA", "unknown")
 
@@ -26,7 +37,6 @@ os.makedirs(BASE_VENV_DIR, exist_ok=True)
 
 # ---------------- Security ----------------
 BLOCKED_PACKAGES = {"os", "sys", "subprocess"}
-
 MAX_INSTALLS_PER_MINUTE = 10
 user_usage = {}
 
@@ -64,18 +74,16 @@ def check_rate_limit(user):
     return True
 
 # ---------------- Auth ----------------
-# @app.route("/login")
-# def login():
-#     return oauth.google.authorize_redirect(
-#         redirect_uri="https://python-editor.cloud-devsecops.com/auth/callback"
-#     )
-
 @app.route("/login")
 def login():
-    return oauth.google.authorize_redirect(
-        redirect_uri="http://localhost:5001/auth/callback"
+    redirect_uri = os.getenv(
+        "OAUTH_REDIRECT_URI",
+        "http://localhost:5001/auth/callback"
     )
 
+    return oauth.google.authorize_redirect(
+        redirect_uri=redirect_uri
+    )
 
 @app.route("/auth/callback")
 def auth_callback():
@@ -137,6 +145,9 @@ def uninstall_api():
 # ---------------- Packages ----------------
 @app.route("/packages")
 def packages():
+    if "user" not in session:
+        return "Unauthorized", 401
+
     email = session["user"]
     _, _, pip_bin = get_venv(email)
 
@@ -147,7 +158,7 @@ def packages():
     )
     return result.stdout
 
-# ---------------- SEARCH (ENHANCED) ----------------
+# ---------------- SEARCH ----------------
 @app.route("/search")
 def search():
     query = request.args.get("q", "").strip()
@@ -158,7 +169,6 @@ def search():
     try:
         import requests
 
-        # Try direct match first
         resp = requests.get(f"https://pypi.org/pypi/{query}/json", timeout=3)
 
         if resp.status_code == 200:
@@ -184,7 +194,7 @@ def search():
 @app.route("/", methods=["GET", "POST"])
 def index():
     if "user" not in session:
-        return render_template("login.html")
+        return redirect("/login")
 
     email = session["user"]
     venv_path, python_bin, pip_bin = get_venv(email)
