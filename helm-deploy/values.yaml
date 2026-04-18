@@ -4,7 +4,7 @@ replicaCount: 3
 
 image:
   repository: cherukuri1991/python-editor
-  tag: "7b4d327"   # 👈 YOU CHANGE THIS
+  tag: "9ce4a10"   # 👈 YOU CHANGE THIS
   pullPolicy: IfNotPresent
 
 service:

@@ -68,10 +68,16 @@ def check_rate_limit(user):
     return True
 
 # ---------------- Auth ----------------
+# @app.route("/login")
+# def login():
+#     return oauth.google.authorize_redirect(
+#         redirect_uri="http://localhost:5001/auth/callback"
+#     )
+
 @app.route("/login")
 def login():
     return oauth.google.authorize_redirect(
-        redirect_uri="http://localhost:5001/auth/callback"
+        redirect_uri="https://python-editor.cloud-devsecops.com/auth/callback"
     )
 
 @app.route("/auth/callback")

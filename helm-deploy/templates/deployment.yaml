@@ -25,7 +25,7 @@ spec:
 
           envFrom:
             - configMapRef:
-                name: python-editor-config
+                name: python-editor
 
           env:
             - name: GOOGLE_CLIENT_ID
