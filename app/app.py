@@ -5,6 +5,14 @@ import os
 import platform
 import time
 from datetime import timedelta
+import logging
+
+# ---------------- LOGGER ----------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
@@ -13,10 +21,15 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
 app.permanent_session_lifetime = timedelta(minutes=2)
 
 @app.before_request
-def session_timeout():
+def before_request():
     session.permanent = True
+
+    # refresh session
     if "user" in session:
-        session.modified = True  # refresh session on activity
+        session.modified = True
+
+    # log request
+    logger.info(f"REQUEST | {request.method} {request.path} | user={session.get('user')}")
 
 # ---------------- ENV ----------------
 hostname = os.uname().nodename
@@ -51,6 +64,7 @@ def get_venv(email):
     pip_bin = f"{venv_path}/bin/pip"
 
     if not os.path.exists(venv_path):
+        logger.info(f"Creating venv for user={email}")
         subprocess.run(["python3", "-m", "venv", venv_path], check=True)
 
     return venv_path, python_bin, pip_bin
@@ -58,6 +72,7 @@ def get_venv(email):
 def validate_modules(modules):
     for m in modules.split():
         if m in BLOCKED_PACKAGES:
+            logger.warning(f"Blocked package attempt: {m}")
             return False, f"Blocked: {m}"
     return True, ""
 
@@ -67,6 +82,7 @@ def check_rate_limit(user):
     history = [t for t in history if now - t < 60]
 
     if len(history) >= MAX_INSTALLS_PER_MINUTE:
+        logger.warning(f"Rate limit exceeded for user={user}")
         return False
 
     history.append(now)
@@ -81,19 +97,31 @@ def login():
         "http://localhost:5001/auth/callback"
     )
 
+    logger.info(f"LOGIN INIT | redirect_uri={redirect_uri}")
+
     return oauth.google.authorize_redirect(
         redirect_uri=redirect_uri
     )
 
 @app.route("/auth/callback")
 def auth_callback():
-    token = oauth.google.authorize_access_token()
-    user_info = token.get("userinfo")
-    session["user"] = user_info["email"]
-    return redirect("/")
+    try:
+        token = oauth.google.authorize_access_token()
+        user_info = token.get("userinfo")
+
+        session["user"] = user_info["email"]
+
+        logger.info(f"LOGIN SUCCESS | user={session['user']}")
+
+        return redirect("/")
+
+    except Exception as e:
+        logger.error(f"LOGIN ERROR | {str(e)}")
+        return "Authentication failed", 500
 
 @app.route("/logout")
 def logout():
+    logger.info(f"LOGOUT | user={session.get('user')}")
     session.clear()
     return redirect("/")
 
@@ -101,12 +129,14 @@ def logout():
 @app.route("/install", methods=["POST"])
 def install_api():
     if "user" not in session:
+        logger.warning("INSTALL | Unauthorized")
         return "Unauthorized", 401
 
     email = session["user"]
     _, _, pip_bin = get_venv(email)
 
     modules = request.form.get("modules", "")
+    logger.info(f"INSTALL | user={email} | modules={modules}")
 
     ok, msg = validate_modules(modules)
     if not ok:
@@ -127,12 +157,14 @@ def install_api():
 @app.route("/uninstall", methods=["POST"])
 def uninstall_api():
     if "user" not in session:
+        logger.warning("UNINSTALL | Unauthorized")
         return "Unauthorized", 401
 
     email = session["user"]
     _, _, pip_bin = get_venv(email)
 
     modules = request.form.get("modules", "")
+    logger.info(f"UNINSTALL | user={email} | modules={modules}")
 
     result = subprocess.run(
         [pip_bin, "uninstall", "-y"] + modules.split(),
@@ -146,10 +178,13 @@ def uninstall_api():
 @app.route("/packages")
 def packages():
     if "user" not in session:
+        logger.warning("PACKAGES | Unauthorized")
         return "Unauthorized", 401
 
     email = session["user"]
     _, _, pip_bin = get_venv(email)
+
+    logger.info(f"LIST PACKAGES | user={email}")
 
     result = subprocess.run(
         [pip_bin, "list"],
@@ -169,6 +204,8 @@ def search():
     try:
         import requests
 
+        logger.info(f"SEARCH | query={query}")
+
         resp = requests.get(f"https://pypi.org/pypi/{query}/json", timeout=3)
 
         if resp.status_code == 200:
@@ -187,13 +224,14 @@ def search():
         return jsonify([])
 
     except Exception as e:
-        print("Search error:", e)
+        logger.error(f"SEARCH ERROR | query={query} | error={str(e)}")
         return jsonify([])
 
 # ---------------- Main ----------------
 @app.route("/", methods=["GET", "POST"])
 def index():
     if "user" not in session:
+        logger.info("INDEX | redirect to login")
         return redirect("/login")
 
     email = session["user"]
@@ -207,6 +245,8 @@ def index():
         code = request.form.get("code", "")
 
         if action == "run":
+            logger.info(f"RUN CODE | user={email}")
+
             file = f"{venv_path}/code.py"
             with open(file, "w") as f:
                 f.write(code)
@@ -219,6 +259,8 @@ def index():
             output = result.stdout + result.stderr
 
         elif action == "list":
+            logger.info(f"LIST ACTION | user={email}")
+
             result = subprocess.run(
                 [pip_bin, "list"],
                 capture_output=True,
@@ -236,9 +278,12 @@ def index():
         git_sha=git_sha
     )
 
+# ---------------- Health ----------------
 @app.route("/health")
 def health():
+    logger.info("HEALTH CHECK")
     return "OK"
 
 if __name__ == "__main__":
+    logger.info("Starting Flask app...")
     app.run(host="0.0.0.0", port=5000)
