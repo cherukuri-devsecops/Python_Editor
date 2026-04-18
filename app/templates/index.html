@@ -1,19 +1,13 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>DevSecOps Python Runner</title>
+    <title>Python Runner</title>
 
     <style>
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-
-            background:
-                linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.5)),
-                url("{{ url_for('static', filename='images/bg.jpg') }}")
-                no-repeat center center fixed;
-
-            background-size: cover;
+            font-family: Arial;
+            background: #0d1117;
             color: white;
         }
 
@@ -21,10 +15,9 @@
             width: 95%;
             max-width: 1300px;
             margin: 40px auto;
-            background: rgba(20, 20, 20, 0.6);
+            background: #161b22;
             padding: 25px;
             border-radius: 12px;
-            box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
         }
 
         h2 {
@@ -32,11 +25,9 @@
             color: #00e5ff;
         }
 
-        .subtitle {
-            text-align: center;
-            font-size: 14px;
-            color: #aaa;
-            margin-bottom: 15px;
+        .topbar {
+            text-align: right;
+            margin-bottom: 10px;
         }
 
         .runtime {
@@ -46,23 +37,22 @@
             color: #00ffcc;
         }
 
-        .module-box {
-            margin-bottom: 15px;
-        }
-
-        .module-box input {
+        textarea {
             width: 100%;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #00e5ff;
+            height: 400px;
             background: #0d1117;
             color: #00ffcc;
+            padding: 10px;
+            border-radius: 8px;
         }
 
-        .note {
-            font-size: 12px;
-            color: #ffaa00;
-            margin-top: 5px;
+        .output {
+            background: black;
+            color: #00ff00;
+            height: 400px;
+            padding: 10px;
+            overflow-y: auto;
+            white-space: pre-wrap;
         }
 
         .grid {
@@ -71,36 +61,13 @@
             gap: 20px;
         }
 
-        textarea {
-            width: 100%;
-            height: 450px;
-            background: #0d1117;
-            color: #00ffcc;
-            font-family: monospace;
-            font-size: 14px;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #00e5ff;
-        }
-
-        .output {
-            background: #000;
-            color: #00ff00;
-            padding: 15px;
-            border-radius: 8px;
-            height: 450px;
-            overflow-y: auto;
-            white-space: pre-wrap;
-            border: 1px solid #00e5ff;
-        }
-
         .buttons {
-            margin-top: 20px;
             text-align: center;
+            margin-top: 15px;
         }
 
         button {
-            padding: 8px 18px;
+            padding: 10px 20px;
             margin: 5px;
             border-radius: 6px;
             border: none;
@@ -108,26 +75,48 @@
             font-weight: bold;
         }
 
-        .run-btn {
-            background: #00c853;
-            color: white;
-        }
+        .run { background: green; color: white; }
+        .install { background: blue; color: white; }
+        .uninstall { background: orange; color: white; }
+        .list { background: purple; color: white; }
+        .clear { background: red; color: white; }
 
-        .clear-btn {
-            background: #d50000;
-            color: white;
-        }
-
-        .install-btn {
-            background: #2962ff;
-            color: white;
-        }
-
-        footer {
+        .footer {
             text-align: center;
             margin-top: 20px;
-            font-size: 13px;
-            color: #888;
+        }
+
+        /* Popup */
+        #popup {
+            display: none;
+            position: fixed;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #161b22;
+            padding: 20px;
+            border-radius: 10px;
+            width: 400px;
+            z-index: 1000;
+        }
+
+        .spinner {
+            display: none;
+            margin-top: 10px;
+            color: #00ffcc;
+        }
+
+        /* Autocomplete */
+        #suggestions div {
+            background: #0d1117;
+            padding: 5px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+        }
+
+        #suggestions div:hover {
+            background: #00e5ff;
+            color: black;
         }
     </style>
 </head>
@@ -136,73 +125,59 @@
 
 <div class="container">
 
-    <h2>DevSecOps Python Runner</h2>
-    <div class="subtitle">
-        Secure Kubernetes Execution Environment
+    <div class="topbar">
+        {{ user }}
+        <a href="/logout" style="color:red; margin-left:10px;">Logout</a>
     </div>
 
+    <h2>Python Runner</h2>
+
     <div class="runtime">
-        Python Version: {{ python_version }} <br>
-        Executable: {{ executable_path }} <br>
-        Host/Pod: {{ hostname }} <br>
+        Python: {{ python_version }} |
+        Host: {{ hostname }} |
         Commit: {{ git_sha }}
     </div>
 
     <form method="POST">
-
-        <!-- INSTALL INPUT -->
-        <div class="module-box">
-            <label>Install Modules (space separated):</label><br>
-            <input type="text" name="install_modules" value="{{ install_modules }}">
-            <div class="note">
-                Packages are installed only for this run and are NOT persisted.
-            </div>
-        </div>
-
-        <!-- REMOVE UNINSTALL (not valid anymore) -->
-        <!-- uninstall removed intentionally -->
-
         <div class="grid">
-
-            <div>
-                <h3>Code Editor</h3>
-                <textarea name="code">{{ code }}</textarea>
-            </div>
-
-            <div>
-                <h3>Execution Output</h3>
-                <div class="output">{{ output }}</div>
-            </div>
-
+            <textarea name="code">{{ code }}</textarea>
+            <div class="output">{{ output }}</div>
         </div>
 
         <div class="buttons">
-
-            <!-- RUN = install + execute -->
-            <button type="submit" name="action" value="run" class="run-btn">
-                Run Code
-            </button>
-
-            <!-- LIST (fresh env only) -->
-            <button type="submit" name="action" value="list" class="install-btn">
-                List Packages
-            </button>
-
-            <!-- CLEAR -->
-            <button type="button" class="clear-btn" onclick="clearScreen()">
-                Clear
-            </button>
-
+            <button name="action" value="run" class="run">Run</button>
+            <button type="button" onclick="openInstall()" class="install">Install</button>
+            <button type="button" onclick="openUninstall()" class="uninstall">Uninstall</button>
+            <button name="action" value="list" class="list">List</button>
+            <button type="button" onclick="clearScreen()" class="clear">Clear</button>
         </div>
-
     </form>
 
-<footer>
-    Cloud Native | DevSecOps | Kubernetes | Python {{ python_version }} Runtime
-    <br><br>
-    © <span id="year"></span> Sri Ram Cherukuri. All Rights Reserved.
-</footer>
+    <div class="footer">
+        Cloud Native | DevSecOps | Kubernetes | Python Runtime <br>
+        © 2026 Sri Ram Cherukuri
+    </div>
 
+</div>
+
+<!-- Popup -->
+<div id="popup">
+    <h3 id="popup-title"></h3>
+
+    <input id="moduleInput" placeholder="Search package..." oninput="searchPkg()">
+    <div id="suggestions"></div>
+
+    <br><br>
+
+    <button onclick="submitAction()">Submit</button>
+    <button onclick="closePopup()">Close</button>
+
+    <div class="spinner" id="spinner">Processing...</div>
+
+    <pre id="resultBox"></pre>
+
+    <h4>Installed Packages</h4>
+    <pre id="packageList"></pre>
 </div>
 
 <script>
@@ -210,7 +185,85 @@ function clearScreen() {
     window.location.href = "/";
 }
 
-document.getElementById("year").textContent = new Date().getFullYear();
+let currentAction = "";
+
+function openInstall() {
+    currentAction = "install";
+    document.getElementById("popup-title").innerText = "Install Modules";
+    document.getElementById("popup").style.display = "block";
+    loadPackages();
+}
+
+function openUninstall() {
+    currentAction = "uninstall";
+    document.getElementById("popup-title").innerText = "Uninstall Modules";
+    document.getElementById("popup").style.display = "block";
+    loadPackages();
+}
+
+function closePopup() {
+    document.getElementById("popup").style.display = "none";
+    document.getElementById("resultBox").innerText = "";
+    document.getElementById("suggestions").innerHTML = "";
+}
+
+function showSpinner(show) {
+    document.getElementById("spinner").style.display = show ? "block" : "none";
+}
+
+function submitAction() {
+    const modules = document.getElementById("moduleInput").value;
+
+    showSpinner(true);
+
+    fetch("/" + currentAction, {
+        method: "POST",
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: "modules=" + encodeURIComponent(modules)
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("resultBox").innerText = data;
+        loadPackages();
+    })
+    .finally(() => {
+        showSpinner(false);
+    });
+}
+
+function loadPackages() {
+    fetch("/packages")
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("packageList").innerText = data;
+    });
+}
+
+function searchPkg() {
+    let q = document.getElementById("moduleInput").value;
+
+    if (!q) {
+        document.getElementById("suggestions").innerHTML = "";
+        return;
+    }
+
+    fetch("/search?q=" + q)
+    .then(res => res.json())
+    .then(data => {
+        let box = document.getElementById("suggestions");
+        box.innerHTML = "";
+
+        data.forEach(pkg => {
+            let div = document.createElement("div");
+            div.innerText = pkg;
+            div.onclick = () => {
+                document.getElementById("moduleInput").value = pkg;
+                box.innerHTML = "";
+            };
+            box.appendChild(div);
+        });
+    });
+}
 </script>
 
 </body>

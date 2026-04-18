@@ -4,7 +4,7 @@ replicaCount: 3
 
 image:
   repository: cherukuri1991/python-editor
-  tag: "latest"   # 👈 YOU CHANGE THIS
+  tag: "7b4d327"   # 👈 YOU CHANGE THIS
   pullPolicy: IfNotPresent
 
 service:
@@ -33,3 +33,14 @@ config:
   FLASK_ENV: production
   MAX_CODE_LENGTH: "10000"
   EXECUTION_TIMEOUT: "30"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+secrets:
+  GOOGLE_CLIENT_ID: ""
+  GOOGLE_CLIENT_SECRET: ""
+  SECRET_KEY: ""
+
+persistence:
+  enabled: true
+  size: 10Gi
+  hostPath: /mnt/nfs/python_editor

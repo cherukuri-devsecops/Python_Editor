@@ -7,20 +7,34 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
+
     image: cherukuri1991/python-editor:latest
     container_name: python-editor
+
     ports:
       - "5001:5000"
+
+    user: "0:0"
+
     environment:
       - FLASK_ENV=production
       - PYTHONDONTWRITEBYTECODE=1
+      - GOOGLE_CLIENT_ID=96303577523-focolf841qs7p66480ij857lisjuuc8e.apps.googleusercontent.com
+      - GOOGLE_CLIENT_SECRET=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
+      - SECRET_KEY=c81849dbcd007f52f688a5d26f654d446ad985fd1a4ddb31d61843bde6a64ce0
+
+    volumes:
+      - ./venvs:/venvs   # ✅ local persistent storage
+
     restart: unless-stopped
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
     networks:
       - python-editor-network
 

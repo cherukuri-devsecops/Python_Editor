@@ -1,111 +1,218 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, session, url_for, jsonify
+from authlib.integrations.flask_client import OAuth
 import subprocess
 import os
-import sys
 import platform
-import uuid
-import shutil
+import re
+import time
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
 
-@app.route("/health")
-def health():
-    return "Service is running", 200
+hostname = os.uname().nodename
+git_sha = os.getenv("GIT_SHA", "unknown")
 
+# ---------------- Google OAuth ----------------
+oauth = OAuth(app)
+oauth.register(
+    name="google",
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"}
+)
 
+BASE_VENV_DIR = "/venvs"
+os.makedirs(BASE_VENV_DIR, exist_ok=True)
+
+# ---------------- Security ----------------
+ALLOWED_PACKAGES = {"numpy", "pandas", "requests", "flask", "matplotlib"}
+BLOCKED_PACKAGES = {"os", "sys", "subprocess"}
+
+MAX_INSTALLS_PER_MINUTE = 10
+user_usage = {}
+
+# ---------------- Helpers ----------------
+def safe_user(email):
+    return email.split("@")[0].strip().lower()
+
+def get_venv(email):
+    username = safe_user(email)
+    venv_path = f"{BASE_VENV_DIR}/{username}"
+    python_bin = f"{venv_path}/bin/python"
+    pip_bin = f"{venv_path}/bin/pip"
+
+    if not os.path.exists(venv_path):
+        subprocess.run(["python3", "-m", "venv", venv_path], check=True)
+
+    return venv_path, python_bin, pip_bin
+
+def validate_modules(modules):
+    for m in modules.split():
+        if m in BLOCKED_PACKAGES:
+            return False, f"Blocked: {m}"
+        if m not in ALLOWED_PACKAGES:
+            return False, f"Not allowed: {m}"
+    return True, ""
+
+def check_rate_limit(user):
+    now = time.time()
+    history = user_usage.get(user, [])
+    history = [t for t in history if now - t < 60]
+
+    if len(history) >= MAX_INSTALLS_PER_MINUTE:
+        return False
+
+    history.append(now)
+    user_usage[user] = history
+    return True
+
+# ---------------- Auth ----------------
+@app.route("/login")
+def login():
+    return oauth.google.authorize_redirect(
+        redirect_uri="http://localhost:5001/auth/callback"
+    )
+
+@app.route("/auth/callback")
+def auth_callback():
+    token = oauth.google.authorize_access_token()
+    user_info = token.get("userinfo")
+    session["user"] = user_info["email"]
+    return redirect("/")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
+# ---------------- Install ----------------
+@app.route("/install", methods=["POST"])
+def install_api():
+    if "user" not in session:
+        return "Unauthorized", 401
+
+    email = session["user"]
+    _, _, pip_bin = get_venv(email)
+
+    modules = request.form.get("modules", "")
+
+    ok, msg = validate_modules(modules)
+    if not ok:
+        return msg
+
+    if not check_rate_limit(email):
+        return "Rate limit exceeded"
+
+    result = subprocess.run(
+        [pip_bin, "install"] + modules.split(),
+        capture_output=True,
+        text=True
+    )
+
+    return result.stdout + result.stderr
+
+# ---------------- Uninstall ----------------
+@app.route("/uninstall", methods=["POST"])
+def uninstall_api():
+    if "user" not in session:
+        return "Unauthorized", 401
+
+    email = session["user"]
+    _, _, pip_bin = get_venv(email)
+
+    modules = request.form.get("modules", "")
+
+    result = subprocess.run(
+        [pip_bin, "uninstall", "-y"] + modules.split(),
+        capture_output=True,
+        text=True
+    )
+
+    return result.stdout + result.stderr
+
+# ---------------- Packages ----------------
+@app.route("/packages")
+def packages():
+    email = session["user"]
+    _, _, pip_bin = get_venv(email)
+
+    result = subprocess.run(
+        [pip_bin, "list"],
+        capture_output=True,
+        text=True
+    )
+    return result.stdout
+
+# ---------------- SEARCH (FIXED) ----------------
+@app.route("/search")
+def search():
+    query = request.args.get("q", "")
+
+    if not query:
+        return jsonify([])
+
+    try:
+        import xmlrpc.client
+        client = xmlrpc.client.ServerProxy("https://pypi.org/pypi")
+
+        results = client.search({'name': query}, 'or')
+        packages = list({r['name'] for r in results})[:10]
+
+        return jsonify(packages)
+
+    except Exception:
+        return jsonify([])
+
+# ---------------- Main ----------------
 @app.route("/", methods=["GET", "POST"])
 def index():
+    if "user" not in session:
+        return render_template("login.html")
+
+    email = session["user"]
+    venv_path, python_bin, pip_bin = get_venv(email)
+
     output = ""
     code = ""
-    install_modules = ""
-
-    python_version = platform.python_version()
-    executable_path = sys.executable
-    hostname = os.uname().nodename
-    git_sha = os.getenv("GIT_SHA", "unknown")
 
     if request.method == "POST":
         action = request.form.get("action")
         code = request.form.get("code", "")
-        install_modules = request.form.get("install_modules", "")
 
-        # validation
-        if len(code) > 5000:
-            output = "Code too large"
-            return render_template("index.html", **locals())
+        if action == "run":
+            file = f"{venv_path}/code.py"
+            with open(file, "w") as f:
+                f.write(code)
 
-        blocked = ["os.system", "subprocess", "socket"]
-        for b in blocked:
-            if b in code:
-                output = "Restricted operation detected"
-                return render_template("index.html", **locals())
+            result = subprocess.run(
+                [python_bin, file],
+                capture_output=True,
+                text=True
+            )
+            output = result.stdout + result.stderr
 
-        # workspace
-        workdir = f"/tmp/{uuid.uuid4().hex}"
-        os.makedirs(workdir, exist_ok=True)
-
-        venv_path = f"{workdir}/venv"
-        python_bin = f"{venv_path}/bin/python"
-        pip_bin = f"{venv_path}/bin/pip"
-
-        try:
-            # create venv
-            subprocess.run(["python3", "-m", "venv", venv_path], check=True)
-
-            # LIST PACKAGES
-            if action == "list":
-                result = subprocess.run(
-                    [pip_bin, "list"],
-                    capture_output=True,
-                    text=True
-                )
-                output = result.stdout
-
-            else:
-                # install modules (same request)
-                if install_modules.strip():
-                    result = subprocess.run(
-                        [pip_bin, "install"] + install_modules.split(),
-                        capture_output=True,
-                        text=True,
-                        timeout=30
-                    )
-                    output += result.stdout + result.stderr
-
-                # run code
-                if action == "run":
-                    code_file = f"{workdir}/code.py"
-                    with open(code_file, "w") as f:
-                        f.write(code)
-
-                    result = subprocess.run(
-                        [python_bin, code_file],
-                        capture_output=True,
-                        text=True,
-                        timeout=10
-                    )
-                    output += result.stdout + result.stderr
-
-        except subprocess.TimeoutExpired:
-            output = "Execution timed out"
-
-        except Exception as e:
-            output = str(e)
-
-        finally:
-            shutil.rmtree(workdir, ignore_errors=True)
+        elif action == "list":
+            result = subprocess.run(
+                [pip_bin, "list"],
+                capture_output=True,
+                text=True
+            )
+            output = result.stdout
 
     return render_template(
         "index.html",
+        user=email,
         output=output,
         code=code,
-        install_modules=install_modules,
-        python_version=python_version,
-        executable_path=executable_path,
+        python_version=platform.python_version(),
         hostname=hostname,
         git_sha=git_sha
     )
 
+@app.route("/health")
+def health():
+    return "OK"
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

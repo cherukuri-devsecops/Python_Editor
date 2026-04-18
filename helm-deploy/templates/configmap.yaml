@@ -7,3 +7,4 @@ data:
   FLASK_ENV: {{ .Values.config.FLASK_ENV | quote }}
   MAX_CODE_LENGTH: {{ .Values.config.MAX_CODE_LENGTH | quote }}
   EXECUTION_TIMEOUT: {{ .Values.config.EXECUTION_TIMEOUT | quote }}
+  PYTHONDONTWRITEBYTECODE: {{ .Values.config.PYTHONDONTWRITEBYTECODE | quote }}
