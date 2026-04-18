@@ -58,7 +58,10 @@ jobs:
             --install \
             --wait \
             --timeout 5m \
-            --set image.tag=${{ needs.build.outputs.image_tag }}
+            --set image.tag=${{ needs.build.outputs.image_tag }} \
+            --set secrets.GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }} \
+            --set secrets.GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }} \
+            --set secrets.SECRET_KEY=${{ secrets.SECRET_KEY }}
 
       - name: Verify rollout
         run: |
