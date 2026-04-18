@@ -26,7 +26,7 @@ BASE_VENV_DIR = "/venvs"
 os.makedirs(BASE_VENV_DIR, exist_ok=True)
 
 # ---------------- Security ----------------
-ALLOWED_PACKAGES = {"numpy", "pandas", "requests", "flask", "matplotlib"}
+# ALLOWED_PACKAGES = {"numpy", "pandas", "requests", "flask", "matplotlib"}
 BLOCKED_PACKAGES = {"os", "sys", "subprocess"}
 
 MAX_INSTALLS_PER_MINUTE = 10
@@ -51,8 +51,8 @@ def validate_modules(modules):
     for m in modules.split():
         if m in BLOCKED_PACKAGES:
             return False, f"Blocked: {m}"
-        if m not in ALLOWED_PACKAGES:
-            return False, f"Not allowed: {m}"
+        # if m not in ALLOWED_PACKAGES:
+        #     return False, f"Not allowed: {m}"
     return True, ""
 
 def check_rate_limit(user):
