@@ -1,6 +1,6 @@
 namespace: python-editor
 
-replicaCount: 3
+replicaCount: 2
 
 image:
   repository: cherukuri1991/python-editor
@@ -18,11 +18,11 @@ ingress:
 
 resources:
   requests:
-    cpu: 100m
+    cpu: 200m
     memory: 256Mi
   limits:
-    cpu: 500m
-    memory: 512Mi
+    cpu: 1
+    memory: 1gi
 
 hpa:
   enabled: true

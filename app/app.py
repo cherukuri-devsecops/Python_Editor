@@ -288,10 +288,8 @@ def health():
 @app.route("/load-test")
 def load_test():
     import time
-    total = 0
-    for i in range(5000000):
-        total += i
-    return str(total)
+    time.sleep(0.1)
+    return "OK"
 
 if __name__ == "__main__":
     logger.info("Starting Flask app...")
