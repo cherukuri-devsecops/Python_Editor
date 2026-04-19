@@ -119,11 +119,18 @@ def auth_callback():
         logger.error(f"LOGIN ERROR | {str(e)}")
         return "Authentication failed", 500
 
+# @app.route("/logout")
+# def logout():
+#     logger.info(f"LOGOUT | user={session.get('user')}")
+#     session.clear()
+#     return redirect("/")
+
 @app.route("/logout")
 def logout():
-    logger.info(f"LOGOUT | user={session.get('user')}")
     session.clear()
-    return redirect("/")
+    resp = make_response(redirect("/login"))
+    resp.delete_cookie("session")
+    return resp
 
 # ---------------- Install ----------------
 @app.route("/install", methods=["POST"])
