@@ -284,6 +284,15 @@ def health():
     logger.info("HEALTH CHECK")
     return "OK"
 
+# ---------------- Load Test ----------------
+@app.route("/load-test")
+def load_test():
+    import time
+    total = 0
+    for i in range(5000000):
+        total += i
+    return str(total)
+
 if __name__ == "__main__":
     logger.info("Starting Flask app...")
     app.run(host="0.0.0.0", port=5000)
