@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, session, jsonify
+from flask import Flask, render_template, request, redirect, session, jsonify, make_response
 from authlib.integrations.flask_client import OAuth
 import subprocess
 import os
@@ -90,17 +90,28 @@ def check_rate_limit(user):
     return True
 
 # ---------------- Auth ----------------
+# @app.route("/login")
+# def login():
+#     redirect_uri = os.getenv(
+#         "OAUTH_REDIRECT_URI",
+#         "http://localhost:5001/auth/callback"
+#     )
+
+#     logger.info(f"LOGIN INIT | redirect_uri={redirect_uri}")
+
+#     return oauth.google.authorize_redirect(
+#         redirect_uri=redirect_uri
+#     )
+
 @app.route("/login")
 def login():
-    redirect_uri = os.getenv(
-        "OAUTH_REDIRECT_URI",
-        "http://localhost:5001/auth/callback"
-    )
+    return render_template("login.html")
 
-    logger.info(f"LOGIN INIT | redirect_uri={redirect_uri}")
-
+@app.route("/google-login")
+def google_login():
     return oauth.google.authorize_redirect(
-        redirect_uri=redirect_uri
+        redirect_uri=os.getenv("OAUTH_REDIRECT_URI"),
+        prompt="select_account"
     )
 
 @app.route("/auth/callback")
@@ -119,18 +130,10 @@ def auth_callback():
         logger.error(f"LOGIN ERROR | {str(e)}")
         return "Authentication failed", 500
 
-# @app.route("/logout")
-# def logout():
-#     logger.info(f"LOGOUT | user={session.get('user')}")
-#     session.clear()
-#     return redirect("/")
-
 @app.route("/logout")
 def logout():
     session.clear()
-    resp = make_response(redirect("/login"))
-    resp.delete_cookie("session")
-    return resp
+    return redirect("/login")
 
 # ---------------- Install ----------------
 @app.route("/install", methods=["POST"])
