@@ -1,5 +1,5 @@
 flask==3.1.1
 requests==2.32.3
 gunicorn==23.0.0
-authlib==1.4.1
+authlib==1.6.11
 flask-wtf==1.2.2
