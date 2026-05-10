@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir --upgrade pip setuptools && \
 COPY app/ /app/
 
 # Change ownership to non-root user
-RUN mkdir -p /venvs && chown -R appuser:appuser /app /opt/venv /venvs && chmod -R 777 /venvs
+RUN mkdir -p /venvs && chown -R appuser:appuser /app /opt/venv /venvs && chmod -R 775 /venvs
 
 ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA

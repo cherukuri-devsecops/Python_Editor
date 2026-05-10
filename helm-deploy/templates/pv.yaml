@@ -9,6 +9,7 @@ spec:
   accessModes:
     - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
-  hostPath:
-    path: {{ .Values.persistence.hostPath }}
+  nfs:
+    server: {{ .Values.persistence.nfsServer }}
+    path: {{ .Values.persistence.nfsPath }}
 {{- end }}

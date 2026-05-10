@@ -9,6 +9,7 @@ spec:
       app: python-editor
   policyTypes:
     - Ingress
+    - Egress
   ingress:
     - from:
         - namespaceSelector:
@@ -17,3 +18,24 @@ spec:
       ports:
         - protocol: TCP
           port: 5000
+  egress:
+    # Allow DNS resolution
+    - to: []
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Allow access to Ollama within the namespace
+    - to:
+        - podSelector:
+            matchLabels:
+              app: ollama
+      ports:
+        - protocol: TCP
+          port: 11434
+    # Allow outbound HTTPS (PyPI search, Google OAuth)
+    - to: []
+      ports:
+        - protocol: TCP
+          port: 443

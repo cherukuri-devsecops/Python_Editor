@@ -5,10 +5,11 @@ on:
     branches: [main]
 
 env:
-  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/python-editor
+  APP_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/python-editor
+  OLLAMA_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/ollama-coder
 
 jobs:
-  build:
+  build-app:
     runs-on: arc-runner-set
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
@@ -22,17 +23,45 @@ jobs:
       - name: Login to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
-      - name: Build image
+      - name: Build app image
         run: |
           docker build \
             --build-arg GIT_SHA=${{ github.sha }} \
-            -t $IMAGE_NAME:${{ steps.meta.outputs.image_tag }} .
+            -f app/Dockerfile \
+            -t $APP_IMAGE:${{ steps.meta.outputs.image_tag }} .
 
-      - name: Push image
-        run: docker push $IMAGE_NAME:${{ steps.meta.outputs.image_tag }}
+      - name: Push app image
+        run: docker push $APP_IMAGE:${{ steps.meta.outputs.image_tag }}
+
+  build-ollama:
+    runs-on: arc-runner-set
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        run: echo "image_tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Build Ollama image (with baked model)
+        run: |
+          docker build \
+            -f ollama/Dockerfile \
+            -t $OLLAMA_IMAGE:${{ steps.meta.outputs.image_tag }} \
+            -t $OLLAMA_IMAGE:latest \
+            ollama/
+
+      - name: Push Ollama image
+        run: |
+          docker push $OLLAMA_IMAGE:${{ steps.meta.outputs.image_tag }}
+          docker push $OLLAMA_IMAGE:latest
 
   deploy:
-    needs: build
+    needs: [build-app, build-ollama]
     runs-on: arc-runner-set
     environment: production
 
@@ -58,7 +87,8 @@ jobs:
             --install \
             --wait \
             --timeout 5m \
-            --set image.tag=${{ needs.build.outputs.image_tag }} \
+            --set image.tag=${{ needs.build-app.outputs.image_tag }} \
+            --set ollama.image.tag=${{ needs.build-ollama.outputs.image_tag }} \
             --set secrets.GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }} \
             --set secrets.GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }} \
             --set secrets.SECRET_KEY=${{ secrets.SECRET_KEY }}
@@ -66,7 +96,8 @@ jobs:
       - name: Verify rollout
         run: |
           kubectl rollout status deployment/python-editor -n python-editor
+          kubectl rollout status deployment/ollama -n python-editor
 
       - name: Smoke test
         run: |
-          curl -f http://10.0.0.240 || exit 1
+          curl -f http://10.0.0.240/health || exit 1

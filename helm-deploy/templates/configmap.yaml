@@ -4,8 +4,9 @@ metadata:
   name: python-editor
   namespace: {{ .Values.namespace }}
 data:
-  FLASK_ENV: {{ .Values.config.FLASK_ENV | quote }}
-  MAX_CODE_LENGTH: {{ .Values.config.MAX_CODE_LENGTH | quote }}
-  EXECUTION_TIMEOUT: {{ .Values.config.EXECUTION_TIMEOUT | quote }}
   PYTHONDONTWRITEBYTECODE: {{ .Values.config.PYTHONDONTWRITEBYTECODE | quote }}
   OAUTH_REDIRECT_URI: {{ .Values.config.OAUTH_REDIRECT_URI | quote }}
+  OLLAMA_URL: {{ .Values.config.OLLAMA_URL | quote }}
+  OLLAMA_MODEL: {{ .Values.config.OLLAMA_MODEL | quote }}
+  EXECUTION_TIMEOUT: {{ .Values.config.EXECUTION_TIMEOUT | quote }}
+  MAX_CODE_LENGTH: {{ .Values.config.MAX_CODE_LENGTH | quote }}

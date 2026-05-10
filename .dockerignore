@@ -17,6 +17,7 @@ build
 venv
 env
 .venv
+venvs
 
 # IDE
 .vscode
@@ -29,16 +30,25 @@ env
 .coverage
 htmlcov
 
-# Docker
-Dockerfile
+# Docker (don't send compose to build context)
 docker-compose.yml
 
 # Documentation
 README.md
-*.md
+SECURITY.md
 
-# Misc
+# Secrets & Misc
 .env
 .env.local
 .DS_Store
 Thumbs.db
+cookies.txt
+
+# Helm (not needed in app image)
+helm-deploy
+
+# Ollama (separate build context)
+ollama
+
+# GitHub
+.github

@@ -1,10 +1,8 @@
-version: '3.8'
-
 services:
   python-editor:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: app/Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
 
@@ -14,23 +12,32 @@ services:
     ports:
       - "5001:5000"
 
+    # Local dev only: run as root because macOS/podman UID remapping
+    # breaks volume permissions. Production (K8s) uses Dockerfile's
+    # USER appuser — no override needed there.
     user: "0:0"
-
     environment:
-      - FLASK_ENV=production
       - PYTHONDONTWRITEBYTECODE=1
-      - GOOGLE_CLIENT_ID=96303577523-focolf841qs7p66480ij857lisjuuc8e.apps.googleusercontent.com
-      - GOOGLE_CLIENT_SECRET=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
-      - SECRET_KEY=c81849dbcd007f52f688a5d26f654d446ad985fd1a4ddb31d61843bde6a64ce0
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - SECRET_KEY=${SECRET_KEY}
       - OAUTH_REDIRECT_URI=http://localhost:5001/auth/callback
+      - OLLAMA_URL=http://ollama:11434/api/generate
+      - OLLAMA_MODEL=qwen2.5-coder:0.5b
+      - EXECUTION_TIMEOUT=30
+      - MAX_CODE_LENGTH=10000
 
     volumes:
-      - ./venvs:/venvs   # ✅ local persistent storage
+      - ./venvs:/venvs # ✅ local persistent storage
 
     restart: unless-stopped
 
+    depends_on:
+      ollama:
+        condition: service_healthy
+
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      test: [ "CMD", "curl", "-f", "http://localhost:5000/health" ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -38,6 +45,26 @@ services:
 
     networks:
       - python-editor-network
+
+  ollama:
+    build:
+      context: ./ollama
+      dockerfile: Dockerfile
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    # No volume mount — model is baked into the image at build time.
+    # Adding a volume here would shadow /home/ollamauser/.ollama and
+    # hide the pre-pulled model.
+    networks:
+      - python-editor-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "ollama", "list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
 networks:
   python-editor-network:

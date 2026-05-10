@@ -1,113 +1,404 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Python Runner — Write, execute, and debug Python code in the browser with AI-powered fixes.">
     <title>Python Runner</title>
 
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
-<div class="container">
+<!-- Toast container -->
+<div id="toastContainer"></div>
 
-    <div class="topbar">
-        {{ user }}
-        <a href="/logout" style="color:red; margin-left:10px;">Logout</a>
-    </div>
+<div class="app-shell">
 
-    <h2>Python Runner</h2>
-
-    <div class="runtime">
-        Python: {{ python_version }} |
-        Host: {{ hostname }} |
-        Commit: {{ git_sha }}
-    </div>
-
-    <!-- GLOBAL SEARCH -->
-    <div style="text-align:center; margin-bottom:20px;">
-        <input 
-            type="text" 
-            id="globalSearch" 
-            placeholder="Search Python package..." 
-            style="width:50%; padding:10px; border-radius:6px;"
-            oninput="globalSearchPkg()"
-        />
-    </div>
-
-    <div id="globalResults"></div>
-
-    <form method="POST">
-        <div class="grid">
-            <textarea name="code">{{ code | default('') }}</textarea>
-            <div class="output">{{ output }}</div>
+    <!-- ========== HEADER ========== -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">&#9654;</span>
+                <h1>Python Runner</h1>
+            </div>
         </div>
 
-        <div class="buttons">
-            <button name="action" value="run" class="run">Run</button>
-            <button type="button" onclick="openInstall()" class="install">Install</button>
-            <button type="button" onclick="openUninstall()" class="uninstall">Uninstall</button>
-            <button name="action" value="list" class="list">List</button>
-            <button type="button" onclick="clearScreen()" class="clear">Clear</button>
+        <div class="header-center">
+            <div class="runtime-badges">
+                <span class="badge badge-python">
+                    <span class="badge-dot"></span>
+                    Python {{ python_version }}
+                </span>
+                <span class="badge badge-host">Host: {{ hostname }}</span>
+                <span class="badge badge-commit">{{ git_sha[:7] if git_sha != 'unknown' else 'dev' }}</span>
+            </div>
         </div>
-    </form>
+
+        <div class="header-right">
+            <span class="user-email">{{ user }}</span>
+            <span class="session-timer" id="sessionTimer" title="Session timeout countdown">2:00</span>
+            <a href="/logout" class="btn btn-logout">Logout</a>
+        </div>
+    </header>
+
+    <!-- ========== TOOLBAR ========== -->
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <form method="POST" id="mainForm" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="code" id="hiddenCode">
+                <button type="submit" name="action" value="run" class="btn btn-run" id="runBtn" title="Run code (Ctrl+Enter)">
+                    <span class="btn-icon">&#9654;</span> Run
+                </button>
+            </form>
+            <button type="button" onclick="autoFix()" class="btn btn-ai" title="Ask AI to fix your code">
+                <span class="btn-icon">&#10024;</span> AI Fix
+            </button>
+            <div class="toolbar-divider"></div>
+            <button type="button" onclick="openInstall()" class="btn btn-pkg" title="Install a Python package">
+                <span class="btn-icon">+</span> Install
+            </button>
+            <button type="button" onclick="openUninstall()" class="btn btn-pkg btn-pkg-remove" title="Uninstall a Python package">
+                <span class="btn-icon">&minus;</span> Uninstall
+            </button>
+            <form method="POST" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="code" class="syncCode">
+                <button name="action" value="list" class="btn btn-secondary" title="List installed packages">
+                    <span class="btn-icon">&#9776;</span> Packages
+                </button>
+            </form>
+        </div>
+
+        <div class="toolbar-right">
+            <button type="button" onclick="downloadCode()" class="btn btn-ghost" title="Download code as .py file">
+                &#8615; Download
+            </button>
+            <button type="button" onclick="clearScreen()" class="btn btn-ghost btn-danger-ghost" title="Clear editor and output">
+                &#10005; Clear
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== SEARCH BAR ========== -->
+    <div class="search-bar">
+        <div class="search-wrapper">
+            <span class="search-icon">&#128269;</span>
+            <input
+                type="text"
+                id="globalSearch"
+                placeholder="Search PyPI packages..."
+                autocomplete="off"
+                oninput="globalSearchPkg()"
+            />
+        </div>
+    </div>
+    <div id="globalResults" class="global-results"></div>
+
+    <!-- ========== EDITOR + OUTPUT ========== -->
+    <main class="editor-main">
+        <div class="panel panel-editor">
+            <div class="panel-header">
+                <span class="panel-label">&#128196; code.py</span>
+                <span class="panel-hint">Ctrl+Enter to run &bull; Tab to indent</span>
+            </div>
+            <div class="editor-wrap">
+                <div class="line-numbers" id="lineNumbers">1</div>
+                <textarea
+                    id="codeEditor"
+                    name="code"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    placeholder="# Write your Python code here..."
+                >{{ code | default('') }}</textarea>
+            </div>
+        </div>
+
+        <div class="panel-gutter"></div>
+
+        <div class="panel panel-output">
+            <div class="panel-header">
+                <span class="panel-label">&#128187; Output</span>
+                <button type="button" class="panel-action" onclick="clearOutput()" title="Clear output">Clear</button>
+            </div>
+            <pre class="output-content" id="outputBox">{{ output | e }}</pre>
+        </div>
+    </main>
+
+    <!-- ========== STATUS BAR ========== -->
+    <footer class="status-bar">
+        <span class="status-item" id="cursorPos">Ln 1, Col 1</span>
+        <span class="status-item">UTF-8</span>
+        <span class="status-item">Python</span>
+        <span class="status-item status-ready" id="statusIndicator">&#9679; Ready</span>
+        <span class="status-item" style="margin-left:auto; color: var(--text-muted); font-size: 10px;">&copy; 2006 Sri Ram Cherukuri. All rights reserved.</span>
+    </footer>
 
 </div>
 
-<!-- Popup -->
-<div id="popup">
-    <h3 id="popup-title"></h3>
+<!-- ========== PACKAGE POPUP ========== -->
+<div class="overlay" id="overlay" onclick="closePopup()"></div>
+<div class="popup" id="popup">
+    <div class="popup-header">
+        <h3 id="popup-title">Install Modules</h3>
+        <button class="popup-close" onclick="closePopup()">&times;</button>
+    </div>
 
-    <input id="moduleInput" placeholder="Search package..." oninput="searchPkg()">
-    <div id="suggestions"></div>
+    <div class="popup-body">
+        <input id="moduleInput" placeholder="Search package..." oninput="searchPkg()" autocomplete="off">
+        <div id="suggestions" class="suggestions-list"></div>
 
-    <br><br>
+        <div class="popup-actions">
+            <button class="btn btn-run" onclick="submitAction()">Submit</button>
+            <button class="btn btn-secondary" onclick="closePopup()">Cancel</button>
+        </div>
 
-    <button onclick="submitAction()">Submit</button>
-    <button onclick="closePopup()">Close</button>
+        <pre id="resultBox" class="popup-result"></pre>
 
-    <pre id="resultBox"></pre>
-
-    <h4>Installed Packages</h4>
-    <pre id="packageList"></pre>
+        <h4>Installed Packages</h4>
+        <pre id="packageList" class="popup-packages"></pre>
+    </div>
 </div>
 
 <script>
-function clearScreen() {
-    window.location.href = "/";
+/* ========================================
+   CORE REFERENCES
+======================================== */
+const codeEditor     = document.getElementById("codeEditor");
+const lineNumbers    = document.getElementById("lineNumbers");
+const outputBox      = document.getElementById("outputBox");
+const cursorPos      = document.getElementById("cursorPos");
+const statusInd      = document.getElementById("statusIndicator");
+const hiddenCode     = document.getElementById("hiddenCode");
+const mainForm       = document.getElementById("mainForm");
+
+/* ========================================
+   LINE NUMBERS
+======================================== */
+function updateLineNumbers() {
+    const lines = codeEditor.value.split("\n").length;
+    let nums = "";
+    for (let i = 1; i <= lines; i++) nums += i + "\n";
+    lineNumbers.textContent = nums;
 }
 
+codeEditor.addEventListener("input", updateLineNumbers);
+codeEditor.addEventListener("scroll", () => {
+    lineNumbers.scrollTop = codeEditor.scrollTop;
+});
+updateLineNumbers();
+
+/* ========================================
+   CURSOR POSITION
+======================================== */
+function updateCursorPos() {
+    const val = codeEditor.value.substring(0, codeEditor.selectionStart);
+    const line = val.split("\n").length;
+    const col = val.split("\n").pop().length + 1;
+    cursorPos.textContent = `Ln ${line}, Col ${col}`;
+}
+
+codeEditor.addEventListener("click", updateCursorPos);
+codeEditor.addEventListener("keyup", updateCursorPos);
+
+/* ========================================
+   TAB SUPPORT
+======================================== */
+codeEditor.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        codeEditor.value = codeEditor.value.substring(0, start) + "    " + codeEditor.value.substring(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
+        updateLineNumbers();
+    }
+});
+
+/* ========================================
+   CTRL+ENTER TO RUN
+======================================== */
+document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        syncCodeFields();
+        mainForm.querySelector("[value='run']").click();
+    }
+});
+
+/* Sync code to hidden fields before form submit */
+function syncCodeFields() {
+    const code = codeEditor.value;
+    hiddenCode.value = code;
+    document.querySelectorAll(".syncCode").forEach(el => el.value = code);
+}
+
+mainForm.addEventListener("submit", syncCodeFields);
+document.querySelectorAll("form").forEach(f => {
+    f.addEventListener("submit", () => {
+        document.querySelectorAll("input[name='code']").forEach(el => el.value = codeEditor.value);
+    });
+});
+
+/* ========================================
+   STATUS HELPERS
+======================================== */
+function setStatus(text, className) {
+    statusInd.textContent = text;
+    statusInd.className = "status-item " + className;
+}
+
+/* ========================================
+   TOAST NOTIFICATIONS
+======================================== */
+function showToast(message, type = "info") {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add("show"));
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+/* ========================================
+   CLEAR
+======================================== */
+function clearScreen() {
+    codeEditor.value = "";
+    outputBox.textContent = "";
+    updateLineNumbers();
+    showToast("Editor cleared", "info");
+}
+
+function clearOutput() {
+    outputBox.textContent = "";
+}
+
+/* ========================================
+   DOWNLOAD CODE
+======================================== */
+function downloadCode() {
+    const code = codeEditor.value;
+    if (!code.trim()) { showToast("Nothing to download", "warn"); return; }
+
+    const blob = new Blob([code], { type: "text/x-python" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "code.py";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Downloaded code.py", "success");
+}
+
+/* ========================================
+   AI FIX (MCP)
+======================================== */
+function autoFix() {
+    const code = codeEditor.value;
+    if (!code.trim()) { showToast("Write some code first", "warn"); return; }
+
+    setStatus("&#10024; AI analyzing...", "status-running");
+    outputBox.textContent = "⏳ Asking AI for a fix...\n";
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    fetch("/mcp-fix", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({ code: code })
+    })
+    .then(res => res.json())
+    .then(data => {
+        const fixed = data.fixed_code || "No fix returned";
+        const explanation = data.explanation || "No explanation returned";
+
+        codeEditor.value = fixed;
+        updateLineNumbers();
+
+        outputBox.textContent =
+            "━━━ AI FIX ━━━\n" + fixed +
+            "\n\n━━━ EXPLANATION ━━━\n" + explanation;
+
+        setStatus("● Ready", "status-ready");
+        showToast("AI fix applied!", "success");
+    })
+    .catch(err => {
+        outputBox.textContent = "❌ AI Fix failed: " + err;
+        setStatus("● Error", "status-error");
+        showToast("AI fix failed", "error");
+    });
+}
+
+/* ========================================
+   INSTALL / UNINSTALL POPUP
+======================================== */
 let currentAction = "";
 
 function openInstall() {
     currentAction = "install";
-    document.getElementById("popup-title").innerText = "Install Modules";
-    document.getElementById("popup").style.display = "block";
+    document.getElementById("popup-title").textContent = "Install Modules";
+    document.getElementById("popup").classList.add("open");
+    document.getElementById("overlay").classList.add("open");
+    document.getElementById("moduleInput").value = "";
+    document.getElementById("resultBox").textContent = "";
+    document.getElementById("suggestions").innerHTML = "";
     loadPackages();
 }
 
 function openUninstall() {
     currentAction = "uninstall";
-    document.getElementById("popup-title").innerText = "Uninstall Modules";
-    document.getElementById("popup").style.display = "block";
+    document.getElementById("popup-title").textContent = "Uninstall Modules";
+    document.getElementById("popup").classList.add("open");
+    document.getElementById("overlay").classList.add("open");
+    document.getElementById("moduleInput").value = "";
+    document.getElementById("resultBox").textContent = "";
+    document.getElementById("suggestions").innerHTML = "";
     loadPackages();
 }
 
 function closePopup() {
-    document.getElementById("popup").style.display = "none";
+    document.getElementById("popup").classList.remove("open");
+    document.getElementById("overlay").classList.remove("open");
 }
 
 function submitAction() {
     const modules = document.getElementById("moduleInput").value;
+    if (!modules.trim()) { showToast("Enter a package name", "warn"); return; }
+
+    document.getElementById("resultBox").textContent = "⏳ Working...";
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
     fetch("/" + currentAction, {
         method: "POST",
-        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRFToken": csrfToken
+        },
         body: "modules=" + encodeURIComponent(modules)
     })
     .then(res => res.text())
     .then(data => {
-        document.getElementById("resultBox").innerText = data;
+        document.getElementById("resultBox").textContent = data;
         loadPackages();
+        showToast(`${currentAction} complete`, "success");
     });
 }
 
@@ -115,116 +406,154 @@ function loadPackages() {
     fetch("/packages")
     .then(res => res.text())
     .then(data => {
-        document.getElementById("packageList").innerText = data;
+        document.getElementById("packageList").textContent = data;
+    })
+    .catch(() => {
+        document.getElementById("packageList").textContent = "(could not load)";
     });
 }
 
-/* POPUP SEARCH */
+/* ========================================
+   POPUP SEARCH
+======================================== */
 function searchPkg() {
-    let q = document.getElementById("moduleInput").value;
+    const q = document.getElementById("moduleInput").value;
+    const box = document.getElementById("suggestions");
 
-    if (!q) {
-        document.getElementById("suggestions").innerHTML = "";
-        return;
-    }
+    if (!q) { box.innerHTML = ""; return; }
 
     fetch("/search?q=" + q)
     .then(res => res.json())
     .then(data => {
-        let box = document.getElementById("suggestions");
         box.innerHTML = "";
-
         if (!Array.isArray(data)) return;
 
         data.forEach(pkg => {
-            let div = document.createElement("div");
-
-            let name = pkg.name || pkg;
-
-            div.innerHTML = `<b>${name}</b>`;
-
+            const div = document.createElement("div");
+            const name = pkg.name || pkg;
+            const b = document.createElement("b");
+            b.textContent = name;
+            div.appendChild(b);
             div.onclick = () => {
                 document.getElementById("moduleInput").value = name;
                 box.innerHTML = "";
             };
-
             box.appendChild(div);
         });
     });
 }
 
-/* GLOBAL SEARCH */
-function globalSearchPkg() {
-    let q = document.getElementById("globalSearch").value;
-    let container = document.getElementById("globalResults");
+/* ========================================
+   GLOBAL SEARCH
+======================================== */
+let searchTimeout;
 
-    if (!q) {
-        container.innerHTML = "";
-        return;
+function globalSearchPkg() {
+    clearTimeout(searchTimeout);
+    const q = document.getElementById("globalSearch").value;
+    const container = document.getElementById("globalResults");
+
+    if (!q) { container.innerHTML = ""; return; }
+
+    searchTimeout = setTimeout(() => {
+        fetch("/search?q=" + q)
+        .then(res => res.json())
+        .then(data => {
+            container.innerHTML = "";
+            if (!Array.isArray(data)) return;
+
+            data.forEach(pkg => {
+                const div = document.createElement("div");
+                const name = pkg.name || "";
+                const version = pkg.version ? ` v${pkg.version}` : "";
+                const summary = pkg.summary || "";
+
+                div.className = "pkg-card";
+
+                const infoDiv = document.createElement("div");
+                infoDiv.className = "pkg-info";
+
+                const strong = document.createElement("strong");
+                strong.textContent = name;
+                infoDiv.appendChild(strong);
+
+                const versionSpan = document.createElement("span");
+                versionSpan.className = "pkg-version";
+                versionSpan.textContent = version;
+                infoDiv.appendChild(versionSpan);
+
+                const summaryP = document.createElement("p");
+                summaryP.className = "pkg-summary";
+                summaryP.textContent = summary;
+                infoDiv.appendChild(summaryP);
+
+                div.appendChild(infoDiv);
+
+                const btn = document.createElement("button");
+                btn.className = "btn btn-sm btn-run";
+                btn.textContent = "Install";
+                btn.onclick = () => quickInstall(name);
+                div.appendChild(btn);
+
+                container.appendChild(div);
+            });
+        });
+    }, 300);
+}
+
+function quickInstall(pkg) {
+    showToast(`Installing ${pkg}...`, "info");
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    fetch("/install", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRFToken": csrfToken
+        },
+        body: "modules=" + encodeURIComponent(pkg)
+    })
+    .then(res => res.text())
+    .then(data => {
+        showToast(data, "success");
+    });
+}
+
+/* ========================================
+   SESSION TIMER
+======================================== */
+let idleTime = 0;
+const SESSION_TIMEOUT = 120;
+
+function updateTimer() {
+    const remaining = SESSION_TIMEOUT - idleTime;
+    const mins = Math.floor(remaining / 60);
+    const secs = remaining % 60;
+    const el = document.getElementById("sessionTimer");
+    el.textContent = `${mins}:${secs.toString().padStart(2, "0")}`;
+
+    if (remaining <= 30) {
+        el.classList.add("timer-warning");
+    } else {
+        el.classList.remove("timer-warning");
     }
 
-    fetch("/search?q=" + q)
-    .then(res => res.json())
-    .then(data => {
-        container.innerHTML = "";
-
-        if (!Array.isArray(data)) return;
-
-        data.forEach(pkg => {
-            let div = document.createElement("div");
-
-            let name = pkg.name || "";
-            let version = pkg.version ? ` (v${pkg.version})` : "";
-            let summary = pkg.summary || "";
-
-            div.innerHTML = `
-                <b>${name}</b>${version}<br/>
-                <small>${summary}</small><br/><br/>
-                <button onclick="quickInstall('${name}')">Install</button>
-            `;
-
-            container.appendChild(div);
-        });
-    });
+    if (remaining <= 0) {
+        window.location.href = "/logout";
+    }
 }
-
-function quickInstall(pkg) {
-    fetch("/install", {
-        method: "POST",
-        headers: {"Content-Type": "application/x-www-form-urlencoded"},
-        body: "modules=" + encodeURIComponent(pkg)
-    })
-    .then(res => res.text())
-    .then(data => {
-        alert(data);
-    });
-}
-
-function quickInstall(pkg) {
-    fetch("/install", {
-        method: "POST",
-        headers: {"Content-Type": "application/x-www-form-urlencoded"},
-        body: "modules=" + encodeURIComponent(pkg)
-    })
-    .then(res => res.text())
-    .then(data => {
-        alert(data);
-    });
-}
-
-/* ADD THIS AT THE END */
-let idleTime = 0;
 
 setInterval(() => {
     idleTime++;
-    if (idleTime >= 120) {
-        window.location.href = "/logout";
-    }
+    updateTimer();
 }, 1000);
 
-document.onmousemove = document.onkeypress = () => {
+document.onmousemove = document.onkeypress = document.onclick = () => {
     idleTime = 0;
+    updateTimer();
 };
+
+updateTimer();
 
 </script>
 
