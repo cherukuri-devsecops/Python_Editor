@@ -44,6 +44,7 @@ hpa:
 
 config:
   PYTHONDONTWRITEBYTECODE: "1"
+  FLASK_ENV_HTTPS: "true"
   OAUTH_REDIRECT_URI: "https://python-editor.cloud-devsecops.com/auth/callback"
   OLLAMA_URL: "http://ollama:11434/api/generate"
   OLLAMA_MODEL: "qwen2.5-coder:0.5b"

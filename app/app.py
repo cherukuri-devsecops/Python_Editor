@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, session, jsonify
 from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
+from werkzeug.middleware.proxy_fix import ProxyFix
 import subprocess
 import os
 import platform
@@ -16,6 +17,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret")
 
 # ---------------- SECURITY CONFIG ----------------
@@ -23,7 +25,8 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.getenv("FLASK_ENV_HTTPS", "false").lower() == "true",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
-    WTF_CSRF_TIME_LIMIT=None,  # CSRF tokens don't expire with session
+    WTF_CSRF_TIME_LIMIT=None,
+    WTF_CSRF_SSL_STRICT=False,
 )
 
 # CSRF protection
@@ -83,13 +86,22 @@ Return exactly this JSON format:
         }
 
 # ---------------- SESSION ----------------
-app.permanent_session_lifetime = timedelta(minutes=2)
+app.permanent_session_lifetime = timedelta(minutes=30)
 
 @app.before_request
 def before_request():
     session.permanent = True
     if "user" in session:
         session.modified = True
+
+# ---------------- CSRF ERROR HANDLER ----------------
+from flask_wtf.csrf import CSRFError
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(e):
+    logger.warning(f"CSRF error: {e.description}")
+    session.clear()
+    return redirect("/login")
 
 # ---------------- ENV ----------------
 hostname = os.uname().nodename

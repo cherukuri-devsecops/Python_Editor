@@ -5,6 +5,7 @@ metadata:
   namespace: {{ .Values.namespace }}
 data:
   PYTHONDONTWRITEBYTECODE: {{ .Values.config.PYTHONDONTWRITEBYTECODE | quote }}
+  FLASK_ENV_HTTPS: {{ .Values.config.FLASK_ENV_HTTPS | quote }}
   OAUTH_REDIRECT_URI: {{ .Values.config.OAUTH_REDIRECT_URI | quote }}
   OLLAMA_URL: {{ .Values.config.OLLAMA_URL | quote }}
   OLLAMA_MODEL: {{ .Values.config.OLLAMA_MODEL | quote }}

@@ -43,7 +43,7 @@
 
         <div class="header-right">
             <span class="user-email">{{ user }}</span>
-            <span class="session-timer" id="sessionTimer" title="Session timeout countdown">2:00</span>
+            <span class="session-timer" id="sessionTimer" title="Session timeout countdown">30:00</span>
             <a href="/logout" class="btn btn-logout">Logout</a>
         </div>
     </header>
@@ -317,7 +317,7 @@ function autoFix() {
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-    fetch("/mcp-fix", {
+    fetch("/run", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -327,18 +327,26 @@ function autoFix() {
     })
     .then(res => res.json())
     .then(data => {
-        const fixed = data.fixed_code || "No fix returned";
-        const explanation = data.explanation || "No explanation returned";
-
-        codeEditor.value = fixed;
-        updateLineNumbers();
-
-        outputBox.textContent =
-            "━━━ AI FIX ━━━\n" + fixed +
-            "\n\n━━━ EXPLANATION ━━━\n" + explanation;
-
-        setStatus("● Ready", "status-ready");
-        showToast("AI fix applied!", "success");
+        if (data.error) {
+            outputBox.textContent = data.error;
+            setStatus("● Error", "status-error");
+            return;
+        }
+        if (data.ai) {
+            const fixed = data.ai.fixed_code || "";
+            const explanation = data.ai.explanation || "";
+            if (fixed) { codeEditor.value = fixed; updateLineNumbers(); }
+            outputBox.textContent =
+                (data.output ? data.output + "\n\n" : "") +
+                "━━━ AI FIX ━━━\n" + (fixed || "No fix returned") +
+                "\n\n━━━ EXPLANATION ━━━\n" + (explanation || "No explanation returned");
+            setStatus("● Ready", "status-ready");
+            showToast("AI fix applied!", "success");
+        } else {
+            outputBox.textContent = (data.output || "") + "\n\n✅ No errors — no AI fix needed.";
+            setStatus("● Ready", "status-ready");
+            showToast("Code looks good!", "success");
+        }
     })
     .catch(err => {
         outputBox.textContent = "❌ AI Fix failed: " + err;
@@ -524,7 +532,7 @@ function quickInstall(pkg) {
    SESSION TIMER
 ======================================== */
 let idleTime = 0;
-const SESSION_TIMEOUT = 120;
+const SESSION_TIMEOUT = 1800;
 
 function updateTimer() {
     const remaining = SESSION_TIMEOUT - idleTime;
@@ -533,7 +541,7 @@ function updateTimer() {
     const el = document.getElementById("sessionTimer");
     el.textContent = `${mins}:${secs.toString().padStart(2, "0")}`;
 
-    if (remaining <= 30) {
+    if (remaining <= 300) {
         el.classList.add("timer-warning");
     } else {
         el.classList.remove("timer-warning");
