@@ -59,4 +59,4 @@ persistence:
   enabled: true
   size: 10Gi
   nfsServer: "10.0.0.40"
-  nfsPath: /mnt/nfs/python_editor
+  nfsPath: /data/nfs/python_editor
