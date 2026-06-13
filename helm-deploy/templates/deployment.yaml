@@ -28,17 +28,11 @@ spec:
                 name: python-editor
 
           env:
-            - name: GOOGLE_CLIENT_ID
+            - name: AUTH_JWT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: python-editor-secret
-                  key: GOOGLE_CLIENT_ID
-
-            - name: GOOGLE_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: python-editor-secret
-                  key: GOOGLE_CLIENT_SECRET
+                  key: AUTH_JWT_SECRET
 
             - name: SECRET_KEY
               valueFrom:

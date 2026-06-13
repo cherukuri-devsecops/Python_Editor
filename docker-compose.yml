@@ -18,9 +18,9 @@ services:
     user: "0:0"
     environment:
       - PYTHONDONTWRITEBYTECODE=1
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - SECRET_KEY=${SECRET_KEY}
+      - AUTH_SERVICE_URL=http://localhost:8000/auth/google
+      - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
       - OAUTH_REDIRECT_URI=http://localhost:5001/auth/callback
       - OLLAMA_URL=http://ollama:11434/api/generate
       - OLLAMA_MODEL=qwen2.5-coder:0.5b

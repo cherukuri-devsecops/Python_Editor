@@ -11,3 +11,4 @@ data:
   OLLAMA_MODEL: {{ .Values.config.OLLAMA_MODEL | quote }}
   EXECUTION_TIMEOUT: {{ .Values.config.EXECUTION_TIMEOUT | quote }}
   MAX_CODE_LENGTH: {{ .Values.config.MAX_CODE_LENGTH | quote }}
+  AUTH_SERVICE_URL: {{ .Values.config.AUTH_SERVICE_URL | quote }}
